@@ -20,7 +20,7 @@ Branch: `feat/data-pipeline` · Delivery: ask-on-risk · Runner: `uv run pytest`
 - [x] T1 S1,S2,S8 — scaffold (uv, ruff, pytest) + ingest Excel → raw Parquet with schema checks — inline — decff2f
 - [x] T2 S3,S4 — quality profiling report (nulls, sentinels, ranges, duplicates, categories by year) — inline — decff2f
 - [x] T3 S4 — cleaning/normalization → clean Parquet — inline — baf8eac
-- [x] T4 S5 — statistical tests with assumptions and effect sizes — inline — (next commit)
+- [x] T4 S5 — statistical tests with assumptions and effect sizes — inline — 25f1f5a
 - [ ] T5 S6 — modeling: preprocessing, CV, KNN vs RF vs LR vs HGB vs baseline — inline
 - [ ] T6 S3,S5,S6,S9 — INEI female population, department rates with exact Poisson CI, cubes and web artifacts — inline
 
