@@ -12,6 +12,9 @@ Place the source file at `data/raw/Violencia_cem.xlsx`, then:
 ```bash
 cd analysis
 uv sync
-uv run python -m cem.pipeline   # Excel -> data/processed/raw.parquet + reports/quality.json
+uv run python -m cem.pipeline            # all stages (~10 min, models dominate)
+uv run python -m cem.pipeline ingest     # Excel -> Parquet + quality/cleaning reports
+uv run python -m cem.pipeline stats      # reports/stats.json
+uv run python -m cem.pipeline models     # reports/models.json
 uv run pytest
 ```

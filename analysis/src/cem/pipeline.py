@@ -9,6 +9,7 @@ import polars as pl
 
 from cem import clean, quality, stats
 from cem.ingest import read_excel
+from cem.modeling import ModelingConfig, build_report
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -37,6 +38,10 @@ class Paths:
     @property
     def stats_report(self) -> Path:
         return self.root / "reports" / "stats.json"
+
+    @property
+    def models_report(self) -> Path:
+        return self.root / "reports" / "models.json"
 
 
 def ingest_stage(paths: Paths, log: Callable[[str], None]) -> None:
@@ -73,9 +78,18 @@ def stats_stage(paths: Paths, log: Callable[[str], None]) -> None:
     log(f"stats report: {paths.stats_report}")
 
 
+def models_stage(
+    paths: Paths, log: Callable[[str], None], config: ModelingConfig | None = None
+) -> None:
+    df = pl.read_parquet(paths.clean_parquet)
+    _write_json(paths.models_report, build_report(df, config or ModelingConfig(), log))
+    log(f"models report: {paths.models_report}")
+
+
 STAGES: dict[str, Callable[[Paths, Callable[[str], None]], None]] = {
     "ingest": ingest_stage,
     "stats": stats_stage,
+    "models": models_stage,
 }
 
 
@@ -88,7 +102,7 @@ def run(paths: Paths, stages: Iterable[str] = STAGES) -> None:
     start = time.perf_counter()
 
     def log(message: str) -> None:
-        print(f"[{time.perf_counter() - start:6.1f}s] {message}")
+        print(f"[{time.perf_counter() - start:6.1f}s] {message}", flush=True)
 
     for name in selected:
         STAGES[name](paths, log)
