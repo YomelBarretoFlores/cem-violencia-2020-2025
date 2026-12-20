@@ -21,3 +21,18 @@ uv run pytest
 ```
 
 External data and its provenance are listed in `data/external/SOURCES.md`.
+
+## Web
+
+Node 24 LTS (`web/.nvmrc`; Astro 7 needs Node >= 22.23) and pnpm 10.
+
+```bash
+cd web
+pnpm install
+pnpm dev            # http://localhost:4321
+pnpm test           # Vitest: data contract, domain, components
+pnpm build          # astro check + static build; an invalid artifact fails the build
+pnpm test:e2e       # Playwright + axe on the built site (pnpm exec playwright install chromium once)
+pnpm lint
+pnpm build:geo <path to ne_10m_admin_1_states_provinces.geojson>   # regenerate the map geometry
+```

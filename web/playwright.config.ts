@@ -12,7 +12,8 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `pnpm preview --port ${port}`,
+    // --ignore-lock keeps the server in the foreground; Astro backgrounds it when run by an agent.
+    command: `pnpm preview --port ${port} --ignore-lock`,
     port,
     reuseExistingServer: !process.env.CI,
   },

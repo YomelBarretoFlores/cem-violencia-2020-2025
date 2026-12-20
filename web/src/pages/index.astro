@@ -1,16 +1,29 @@
 ---
+import { Card } from "@/components/ui/Card";
+import { Stat } from "@/components/ui/Stat";
+import { loadCubeBase, loadDepartmentRates, loadManifest } from "@/data/artifacts";
+import { UNKNOWN } from "@/data/constants";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { formatInteger, formatPeriod } from "@/lib/format";
+
+const manifest = loadManifest();
+const departments = (loadCubeBase().values.department ?? []).filter((d) => d !== UNKNOWN);
+const partialYears = loadDepartmentRates().partial_years;
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout>
+  <h1 class="sr-only">Panel de casos atendidos</h1>
+  <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+    <Card title="Resumen del periodo" description={formatPeriod(manifest.months_by_year)} className="md:col-span-12">
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <Stat label="Casos atendidos" value={formatInteger(manifest.total_cases)} />
+        <Stat label="Departamentos" value={departments.length} />
+        <Stat
+          label="Años con meses faltantes"
+          value={partialYears.join(", ")}
+          context="Las comparaciones usan solo los meses presentes en todos los años."
+        />
+      </div>
+    </Card>
+  </div>
+</BaseLayout>

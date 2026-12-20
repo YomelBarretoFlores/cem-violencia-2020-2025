@@ -1,0 +1,45 @@
+---
+import { Phone } from "lucide-react";
+import { HELPLINE, NAVIGATION, SITE } from "@/config/site";
+
+interface Props {
+  current: string;
+}
+const { current } = Astro.props;
+---
+
+<header class="border-b border-line bg-surface">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+    <a href="/" class="min-w-0">
+      <span class="block text-sm font-semibold text-ink">{SITE.title}</span>
+      <span class="block text-xs text-ink-subtle">{SITE.subtitle}</span>
+    </a>
+    <div class="flex items-center gap-4">
+      <nav aria-label="Secciones">
+        <ul class="flex gap-1">
+          {
+            NAVIGATION.map(({ href, label }) => (
+              <li>
+                <a
+                  href={href}
+                  aria-current={href === current ? "page" : undefined}
+                  class="rounded-md px-2.5 py-1.5 text-sm text-ink-muted hover:bg-page hover:text-ink aria-[current=page]:bg-page aria-[current=page]:font-medium aria-[current=page]:text-ink"
+                >
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <a
+        href={`tel:${HELPLINE.number}`}
+        class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-2.5 text-xs font-medium text-ink hover:bg-page"
+        title={HELPLINE.detail}
+      >
+        <Phone aria-hidden size={14} strokeWidth={2} />
+        {HELPLINE.label}
+      </a>
+    </div>
+  </div>
+</header>
