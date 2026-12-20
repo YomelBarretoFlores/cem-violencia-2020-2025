@@ -40,3 +40,5 @@ INTEGER_TYPES: dict[str, pl.DataType] = {
 UNKNOWN = "Sin información"
 NOT_COLLECTED = "No recogida en esta versión"
 SENTINELS: tuple[str, ...] = (UNKNOWN, NOT_COLLECTED)
+NOT_APPLICABLE = "No aplica"
+NO_FORM = "Sin forma marcada"

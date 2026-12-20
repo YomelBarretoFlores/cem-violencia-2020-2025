@@ -3,7 +3,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from cem import quality
+from cem import clean, quality
 from cem.ingest import read_excel
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -19,8 +19,16 @@ class Paths:
         return self.root / "data" / "processed" / "raw.parquet"
 
     @property
+    def clean_parquet(self) -> Path:
+        return self.root / "data" / "processed" / "clean.parquet"
+
+    @property
     def quality_report(self) -> Path:
         return self.root / "reports" / "quality.json"
+
+    @property
+    def cleaning_report(self) -> Path:
+        return self.root / "reports" / "cleaning.json"
 
 
 def run(paths: Paths) -> None:
@@ -34,6 +42,22 @@ def run(paths: Paths) -> None:
 
     _write_json(paths.quality_report, quality.build_report(df))
     _log(f"quality report: {paths.quality_report}", start)
+
+    cleaned = clean.clean(df)
+    cleaned.write_parquet(paths.clean_parquet, compression="zstd")
+    _write_json(
+        paths.cleaning_report,
+        {
+            "rows_before": df.height,
+            "rows_after": cleaned.height,
+            "cases_before": int(df["cases"].sum()),
+            "cases_after": int(cleaned["cases"].sum()),
+            "dropped_columns": clean.DROPPED_COLUMNS,
+            "changed_values": clean.changes(df, cleaned),
+            "categories": quality.categories(cleaned),
+        },
+    )
+    _log(f"clean parquet: {cleaned.height:,} rows x {cleaned.width} cols", start)
 
 
 def _write_json(path: Path, payload: dict) -> None:
