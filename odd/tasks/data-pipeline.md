@@ -12,6 +12,7 @@ Branch: `feat/data-pipeline` · Delivery: ask-on-risk · Runner: `uv run pytest`
 - S5 Statistics: "las pruebas estadísticas", "analizar los supuestos de cada modelo, ver los resultados". Report effect sizes alongside p-values.
 - S6 Models: "(KNN, Random Forest, logisticRegressuon  y HIST Gradient Boosting ). Pero igual puedes agregar lo que has mencionado." Target Y = `Nivel de riesgo` (accepted). Add a most-frequent baseline. Exclude `Grupo de edad` (redundant) and `Tentativa de feminicidio` (leakage).
 - S7 Process: "analizar todo de la manera correcta, los supuestas, etc. Lo importante en el proceso de análisis, es el punto central."
+- S9 Rates: user chose "Casos y tasa (Recomendado)": absolute cases and rate per 100k women using INEI population by department and year.
 - S8 Engineering: "seguir las buenas prácticas", "Siempre verificar las implementaciones, hacer los test correspondientes", "No quiero que comentes demasiado el código", commits without co-author.
 
 ## Tasks
@@ -19,9 +20,9 @@ Branch: `feat/data-pipeline` · Delivery: ask-on-risk · Runner: `uv run pytest`
 - [x] T1 S1,S2,S8 — scaffold (uv, ruff, pytest) + ingest Excel → raw Parquet with schema checks — inline — decff2f
 - [x] T2 S3,S4 — quality profiling report (nulls, sentinels, ranges, duplicates, categories by year) — inline — decff2f
 - [x] T3 S4 — cleaning/normalization → clean Parquet — inline — baf8eac
-- [ ] T4 S5 — statistical tests with assumptions and effect sizes — inline
+- [x] T4 S5 — statistical tests with assumptions and effect sizes — inline — (next commit)
 - [ ] T5 S6 — modeling: preprocessing, CV, KNN vs RF vs LR vs HGB vs baseline — inline
-- [ ] T6 S3,S5,S6 — export artifacts for the web — inline
+- [ ] T6 S3,S5,S6,S9 — INEI female population, department rates with exact Poisson CI, cubes and web artifacts — inline
 
 ## Log
 
@@ -31,3 +32,7 @@ Branch: `feat/data-pipeline` · Delivery: ask-on-risk · Runner: `uv run pytest`
 - L4 T1-T2 evidence: 80 MB xlsx → 6.5 MB Parquet in ~6 s (fastexcel). 22 tests pass, ruff clean.
 - L5 Quality findings: `sex` constant "Mujer" (base covers women only); `cases` always 1 (row = case); 2020 lacks April-June (months 3, 7-9 very low); 15,084 fully duplicated rows in 6,490 groups (kept: no person ID, may be distinct women); age 0 = 1,804 and age >= 100 = 19 (kept, flagged); 92 rows with department "Sin información"; no true nulls except `additional_modality` (4 values, dropped).
 - L6 Cleaning decisions (no imputation): Title Case variants unified to most frequent spelling (aggressor_bond, education_level); `prior_protection` "Sin información" with prior_complaint "No" → "No aplica" (160,975); `disability` fully-unknown months (2020 to mid 2021) → "No recogida en esta versión" (166,630); `violence_modality` collected only from Oct 2023; aggression forms split into a list (58 forms, "Sin forma marcada" → empty list). Rows and cases preserved: 798,329.
+- L7 (2026-12-20) User: "Y ahora sí la variable respuesta sería la violencia contra la mujer cierto?" Answered: no, it is constant (all rows are women); Y stays `risk_level`. User confirmed presenting the site as violence against women.
+- L8 Plan approved: ~/.claude/plans/drifting-wibbling-orbit-of-f408ddd9-1b09-45f6-a6d5-b68469a0ccd8.md. Model window Jul 2021-Dec 2025 (disability collected from 2021-07): dev Jul 2021-Dec 2024 (489,891), out-of-time test 2025 (141,808). Department rates move to T6 because they need INEI population.
+- L9 T4 results (reports/stats.json, n=798,329, Holm over the primary family): every association with risk is significant but small or negligible. Strongest: violence_type V=0.195 (small), department V=0.146 (small); bond 0.086, education 0.072, attention 0.070; prior complaint, protection, disability, paid work, age group negligible. Sensitivity on "Nuevo" only gives the same picture (violence_type 0.214). Age by risk: normality OK (|skew|<1), variance ratio 1.21 → classic ANOVA, eta²=0.0045 (negligible); Kruskal agrees (eps²=0.0047). Kendall tau-b education/age vs risk ≈ -0.05 (negligible). Risk composition by year V=0.065 (negligible).
+- L10 Yearly counts assumption failure found and fixed: with 2020 included, Poisson dispersion 449 and 2020 residuals show a structured pattern (+40 Jan/Feb, -59 Aug): a lockdown break violating the shared-seasonality assumption. Main model now uses complete years 2021-2025 (12 months, ref 2021): dispersion 36 → NB; 2022 IRR 0.947 [0.912, 0.984], 2023-2025 ≈ 1.01 (n.s.). 2020 kept as sensitivity with residual evidence (mean |Pearson| 38.4 vs 6-10). statsmodels joint NB MLE did not converge (BFGS) or returned NaN (Newton) for tiny alpha; replaced by profile likelihood over log(alpha) + NB GLM; alpha matches converged MLE values (0.00220, 0.03758). 47 tests pass.

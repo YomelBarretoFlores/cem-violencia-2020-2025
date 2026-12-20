@@ -1,6 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import polars as pl
 import pytest
 from openpyxl import Workbook
@@ -60,3 +61,39 @@ def excel_file(tmp_path: Path) -> Path:
     path = tmp_path / "source.xlsx"
     wb.save(path)
     return path
+
+
+@pytest.fixture
+def clean_like_frame() -> pl.DataFrame:
+    """Synthetic cleaned records with a planted age/risk association."""
+    rng = np.random.default_rng(7)
+    n = 1200
+    risk = rng.choice(["Leve", "Moderado", "Severo"], n, p=[0.2, 0.5, 0.3])
+    age = np.where(risk == "Severo", rng.integers(40, 80, n), rng.integers(0, 40, n))
+    years = rng.choice([2020, 2021, 2022], n)
+    months = np.where(years == 2020, rng.choice([1, 2, 7], n), rng.integers(1, 13, n))
+
+    def pick(values, p=None):
+        return rng.choice(values, n, p=p).tolist()
+
+    return pl.DataFrame(
+        {
+            "year": years,
+            "month": months,
+            "department": pick(["Lima", "Cusco", "Puno"]),
+            "violence_type": pick(["Física", "Psicológica", "Sexual"]),
+            "risk_level": risk.tolist(),
+            "age": age,
+            "age_group": np.where(age < 18, "0 a 17 años", "18 a 59 años").tolist(),
+            "aggressor_bond": pick(["Vínculo relacional de pareja", "Vínculo relacional familiar"]),
+            "attention_status": pick(["Nuevo", "Reingreso"], p=[0.7, 0.3]),
+            "prior_complaint": pick(["Sí", "No"]),
+            "prior_protection": pick(["Sí", "No", "No aplica"]),
+            "disability": pick(["No", "Sí", "No recogida en esta versión"], p=[0.6, 0.1, 0.3]),
+            "paid_work": pick(["Sí", "No"]),
+            "education_level": pick(
+                ["Primaria completa", "Secundaria completa", "Básica especial"]
+            ),
+            "cases": [1] * n,
+        }
+    ).with_columns(pl.col("age").cast(pl.Int16))

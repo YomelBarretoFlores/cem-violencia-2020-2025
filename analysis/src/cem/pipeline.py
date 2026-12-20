@@ -1,9 +1,13 @@
 import json
+import sys
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from cem import clean, quality
+import polars as pl
+
+from cem import clean, quality, stats
 from cem.ingest import read_excel
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -30,18 +34,21 @@ class Paths:
     def cleaning_report(self) -> Path:
         return self.root / "reports" / "cleaning.json"
 
+    @property
+    def stats_report(self) -> Path:
+        return self.root / "reports" / "stats.json"
 
-def run(paths: Paths) -> None:
-    start = time.perf_counter()
+
+def ingest_stage(paths: Paths, log: Callable[[str], None]) -> None:
     df = read_excel(paths.source)
-    _log(f"ingest: {df.height:,} rows x {df.width} cols", start)
+    log(f"ingest: {df.height:,} rows x {df.width} cols")
 
     paths.raw_parquet.parent.mkdir(parents=True, exist_ok=True)
     df.write_parquet(paths.raw_parquet, compression="zstd")
-    _log(f"raw parquet: {paths.raw_parquet.stat().st_size / 1e6:.1f} MB", start)
+    log(f"raw parquet: {paths.raw_parquet.stat().st_size / 1e6:.1f} MB")
 
     _write_json(paths.quality_report, quality.build_report(df))
-    _log(f"quality report: {paths.quality_report}", start)
+    log(f"quality report: {paths.quality_report}")
 
     cleaned = clean.clean(df)
     cleaned.write_parquet(paths.clean_parquet, compression="zstd")
@@ -57,17 +64,42 @@ def run(paths: Paths) -> None:
             "categories": quality.categories(cleaned),
         },
     )
-    _log(f"clean parquet: {cleaned.height:,} rows x {cleaned.width} cols", start)
+    log(f"clean parquet: {cleaned.height:,} rows x {cleaned.width} cols")
+
+
+def stats_stage(paths: Paths, log: Callable[[str], None]) -> None:
+    df = pl.read_parquet(paths.clean_parquet)
+    _write_json(paths.stats_report, stats.build_report(df))
+    log(f"stats report: {paths.stats_report}")
+
+
+STAGES: dict[str, Callable[[Paths, Callable[[str], None]], None]] = {
+    "ingest": ingest_stage,
+    "stats": stats_stage,
+}
+
+
+def run(paths: Paths, stages: Iterable[str] = STAGES) -> None:
+    selected = list(stages)
+    unknown = [s for s in selected if s not in STAGES]
+    if unknown:
+        raise ValueError(f"Unknown stage: {', '.join(unknown)}")
+
+    start = time.perf_counter()
+
+    def log(message: str) -> None:
+        print(f"[{time.perf_counter() - start:6.1f}s] {message}")
+
+    for name in selected:
+        STAGES[name](paths, log)
 
 
 def _write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def _log(message: str, start: float) -> None:
-    print(f"[{time.perf_counter() - start:6.1f}s] {message}")
+    # allow_nan=False: NaN is not valid JSON and would break the web build.
+    text = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
+    path.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    run(Paths())
+    run(Paths(), sys.argv[1:] or STAGES)

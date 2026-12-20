@@ -42,3 +42,18 @@ NOT_COLLECTED = "No recogida en esta versión"
 SENTINELS: tuple[str, ...] = (UNKNOWN, NOT_COLLECTED)
 NOT_APPLICABLE = "No aplica"
 NO_FORM = "Sin forma marcada"
+
+RISK_ORDER = ["Leve", "Moderado", "Severo"]
+EDUCATION_ORDER = [
+    "Sin nivel",
+    "Inicial",
+    "Primaria incompleta",
+    "Primaria completa",
+    "Secundaria incompleta",
+    "Secundaria completa",
+    "Superior técnico incompleto",
+    "Superior técnico completo",
+    "Superior universitario incompleto",
+    "Superior universitario completo",
+    "Maestría / Doctorado",
+]
