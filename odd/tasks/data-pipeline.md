@@ -21,7 +21,7 @@ Branch: `feat/data-pipeline` · Delivery: ask-on-risk · Runner: `uv run pytest`
 - [x] T2 S3,S4 — quality profiling report (nulls, sentinels, ranges, duplicates, categories by year) — inline — decff2f
 - [x] T3 S4 — cleaning/normalization → clean Parquet — inline — baf8eac
 - [x] T4 S5 — statistical tests with assumptions and effect sizes — inline — 25f1f5a
-- [x] T5 S4,S6,S7 — modeling: preprocessing, CV, KNN vs RF vs LR vs HGB vs baseline — delegated (context backstop) — (next commit)
+- [x] T5 S4,S6,S7 — modeling: preprocessing, CV, KNN vs RF vs LR vs HGB vs baseline — delegated (context backstop) — 298ccf6
 - [ ] T6 S3,S5,S6,S9 — INEI female population, department rates with exact Poisson CI, cubes and web artifacts — inline
 
 ## Log
