@@ -3,7 +3,7 @@
 ## Requirements
 
 - Python 3.13 and [uv](https://docs.astral.sh/uv/)
-- Node 22 and pnpm
+- Node 24 LTS and pnpm 10 (web)
 
 ## Data pipeline
 
