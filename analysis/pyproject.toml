@@ -8,6 +8,7 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "fastexcel>=0.22.0",
+    "openpyxl>=3.1.5",
     "polars>=2.2.0",
     "pyarrow>=26.0.1",
     "scikit-learn>=1.10.0",

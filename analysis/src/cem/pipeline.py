@@ -7,9 +7,10 @@ from pathlib import Path
 
 import polars as pl
 
-from cem import clean, quality, stats
+from cem import clean, export, population, quality, stats
 from cem.ingest import read_excel
 from cem.modeling import ModelingConfig, build_report
+from cem.schema import UNKNOWN
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -42,6 +43,14 @@ class Paths:
     @property
     def models_report(self) -> Path:
         return self.root / "reports" / "models.json"
+
+    @property
+    def inei_population(self) -> Path:
+        return self.root / "data" / "external" / "inei_population_department_sex.xlsx"
+
+    @property
+    def web_data(self) -> Path:
+        return self.root / "web" / "src" / "data" / "generated"
 
 
 def ingest_stage(paths: Paths, log: Callable[[str], None]) -> None:
@@ -86,10 +95,42 @@ def models_stage(
     log(f"models report: {paths.models_report}")
 
 
+def export_stage(paths: Paths, log: Callable[[str], None]) -> None:
+    df = pl.read_parquet(paths.clean_parquet)
+    years = sorted(df["year"].unique().to_list())
+    women = population.read_inei(paths.inei_population, years=years)
+    artifacts = export.build_artifacts(df, women)
+
+    known = df.filter(pl.col("department") != UNKNOWN)
+    rates = population.department_rates(known, women)
+    months = artifacts["manifest"]["months_by_year"]
+    artifacts["department_rates"] = {
+        "excluded_unknown_department_cases": df.height - known.height,
+        "partial_years": [int(y) for y, m in months.items() if len(m) < 12],
+        "rows": rates.to_dicts(),
+    }
+    for name, report in [
+        ("quality", paths.quality_report),
+        ("cleaning", paths.cleaning_report),
+        ("stats", paths.stats_report),
+        ("models", paths.models_report),
+    ]:
+        artifacts[f"methodology_{name}"] = json.loads(report.read_text(encoding="utf-8"))
+
+    paths.web_data.mkdir(parents=True, exist_ok=True)
+    total = 0
+    for name, payload in artifacts.items():
+        target = paths.web_data / f"{name}.json"
+        _write_json(target, payload, compact=True)
+        total += target.stat().st_size
+    log(f"export: {len(artifacts)} artifacts, {total / 1e6:.2f} MB -> {paths.web_data}")
+
+
 STAGES: dict[str, Callable[[Paths, Callable[[str], None]], None]] = {
     "ingest": ingest_stage,
     "stats": stats_stage,
     "models": models_stage,
+    "export": export_stage,
 }
 
 
@@ -108,10 +149,11 @@ def run(paths: Paths, stages: Iterable[str] = STAGES) -> None:
         STAGES[name](paths, log)
 
 
-def _write_json(path: Path, payload: dict) -> None:
+def _write_json(path: Path, payload: dict, compact: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    layout = {"separators": (",", ":")} if compact else {"indent": 2}
     # allow_nan=False: NaN is not valid JSON and would break the web build.
-    text = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
+    text = json.dumps(payload, ensure_ascii=False, allow_nan=False, **layout)
     path.write_text(text, encoding="utf-8")
 
 
