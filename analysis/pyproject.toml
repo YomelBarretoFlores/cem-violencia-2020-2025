@@ -1,0 +1,35 @@
+[project]
+name = "cem"
+version = "0.1.0"
+description = "CEM violence 2020-2025: ETL, quality, statistics and models"
+authors = [
+    { name = "Yomel Barreto", email = "jairbarretoflores138@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastexcel>=0.22.0",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "openpyxl>=3.1.5",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N"]
