@@ -72,7 +72,7 @@ describe("LineChart", () => {
     const { container } = render(
       <LineChart {...base} series={oneSeries} highlightX={{ from: d(2020, 1), to: d(2020, 3) }} />,
     );
-    expect(container.querySelector('rect[fill="#e7efed"]')).not.toBeNull();
+    expect(container.querySelector('rect[fill="#e6f0e9"]')).not.toBeNull();
   });
 });
 

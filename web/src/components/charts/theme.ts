@@ -2,14 +2,14 @@
 export const GRID = "#e4dfd6";
 export const AXIS_TEXT = "#6b645b";
 export const INK = "#1f1c18";
-export const ACCENT = "#1c665d";
+export const ACCENT = "#2d6a4f";
 // Warm highlight for markers and the selected map area (4.99:1 on white).
 export const SIGNAL = "#b4532a";
 export const SURFACE = "#fdfcfa";
-export const TRACK = "#efece6";
-export const BAND = "#e7efed";
+export const TRACK = "#ebf0ea";
+export const BAND = "#e6f0e9";
 // Muted mark for non-focal bars/columns (the validated "risk low" tone), and the neutral band fill.
-export const MUTED = "#b3aa9e";
+export const MUTED = "#a9c7b3";
 export const NEUTRAL_BAND = "#efece6";
 
 const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

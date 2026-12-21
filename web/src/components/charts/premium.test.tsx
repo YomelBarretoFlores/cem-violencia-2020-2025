@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LineChart, Sparkline } from "./index";
+import { BarList, LineChart, Sparkline } from "./index";
 
 afterEach(cleanup);
 
@@ -47,5 +47,15 @@ describe("LineChart premium marks", () => {
   it("fills annotation markers with the signal color", () => {
     const { container } = render(<LineChart {...base} series={one} annotations={[{ x: d(2), label: "Inicio", marker: "A" }]} />);
     expect(container.querySelector("[data-annotation] circle")).toHaveAttribute("fill", "#b4532a");
+  });
+});
+
+describe("BarList item color", () => {
+  it("uses an item's own color over the accent rule", () => {
+    const { container } = render(
+      <BarList ariaLabel="Formas" formatValue={String} accent="first" items={[{ label: "A", value: 2 }, { label: "B", value: 1, color: "#3b6db3" }]} />,
+    );
+    const bars = container.querySelectorAll("[data-bar]");
+    expect(bars[1]).toHaveStyle({ backgroundColor: "#3b6db3" });
   });
 });

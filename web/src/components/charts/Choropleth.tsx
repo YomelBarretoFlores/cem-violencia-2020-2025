@@ -57,7 +57,8 @@ export function Choropleth({
     const path = geoPath(projection);
     return shapes.features.map((feature) => {
       const small = path.area(feature) < SMALL_AREA_PX;
-      return { name: feature.properties.name, d: path(feature) ?? "", center: small ? path.centroid(feature) : null };
+      const centroid = path.centroid(feature);
+      return { name: feature.properties.name, d: path(feature) ?? "", center: small ? centroid : null, centroid };
     });
   }, [shapes, width, height]);
 
@@ -66,6 +67,8 @@ export function Choropleth({
   const active = hovered ?? selected;
   const activeValue = active === null ? undefined : values[active];
   const classes = breaks.length - 1;
+  const activeShape = active === null ? undefined : drawn.find((shape) => shape.name === active);
+  const selectedShape = selected === null ? undefined : drawn.find((shape) => shape.name === selected);
 
   function onKeyDown(e: KeyboardEvent, name: string) {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -74,7 +77,7 @@ export function Choropleth({
   }
 
   return (
-    <figure ref={ref} className="m-0 flex min-w-0 flex-col gap-2">
+    <figure ref={ref} className="relative m-0 flex min-w-0 flex-col gap-2">
       <svg
         role="group"
         aria-label={ariaLabel}
@@ -83,6 +86,7 @@ export function Choropleth({
         viewBox={`0 0 ${width} ${height}`}
         className="block max-w-full"
       >
+        <g style={{ filter: "drop-shadow(0 6px 10px rgb(31 28 24 / 0.14))" }}>
         {ordered.map(({ name, d }) => {
           const value = values[name];
           const isSelected = name === selected;
@@ -112,6 +116,7 @@ export function Choropleth({
             />
           );
         })}
+        </g>
         {drawn.map(({ name, center }) =>
           center ? (
             <circle
@@ -132,22 +137,40 @@ export function Choropleth({
             />
           ) : null,
         )}
+        {selectedShape && (
+          <g aria-hidden pointerEvents="none" data-pin={selectedShape.name}>
+            <circle cx={selectedShape.centroid[0]} cy={selectedShape.centroid[1]} r={7} fill={SURFACE} stroke={INK} strokeWidth={2} />
+            <circle cx={selectedShape.centroid[0]} cy={selectedShape.centroid[1]} r={3} fill={SIGNAL} />
+          </g>
+        )}
       </svg>
+      {activeShape && activeValue !== undefined && (
+        <div
+          aria-hidden
+          data-callout
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-surface px-2.5 py-1.5 whitespace-nowrap shadow-lift"
+          style={{ left: activeShape.centroid[0], top: activeShape.centroid[1] - 12 }}
+        >
+          <span className="font-serif text-body font-semibold text-ink italic">{active}</span>
+          <span className="ml-1.5 text-caption text-ink-muted tabular-nums">{formatValue(activeValue)}</span>
+          <span className="absolute top-full left-1/2 size-2 -translate-x-1/2 -translate-y-1 rotate-45 border-r border-b border-line bg-surface" />
+        </div>
+      )}
       <p role="status" className="min-h-5 text-xs text-ink-muted">
         {active === null || activeValue === undefined
           ? "Elige un departamento para ver su información."
           : `${active}: ${formatValue(activeValue)} casos por 100,000 mujeres`}
       </p>
-      <ul aria-label="Leyenda del mapa" className="flex flex-wrap gap-x-1 gap-y-1 text-caption text-ink-muted">
+      <ul aria-label="Leyenda del mapa" className="flex flex-wrap gap-1.5 text-caption text-ink-muted">
         {Array.from({ length: classes }, (_, i) => (
           <li key={i}>
             <button
               type="button"
               aria-pressed={activeClass === i}
               onClick={() => setActiveClass((c) => (c === i ? null : i))}
-              className="flex items-center gap-1.5 rounded px-1.5 py-1 tabular-nums outline-offset-2 hover:bg-page aria-pressed:bg-page aria-pressed:outline-2 aria-pressed:outline-ink"
+              className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 tabular-nums transition hover:border-line-strong aria-pressed:border-ink aria-pressed:text-ink"
             >
-              <span aria-hidden className="inline-block size-3 shrink-0 rounded-sm" style={{ backgroundColor: colors[i] }} />
+              <span aria-hidden className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: colors[i] }} />
               {formatInteger(breaks[i] as number)}–{formatInteger(breaks[i + 1] as number)}
             </button>
           </li>

@@ -11,17 +11,17 @@ interface CoverProps {
   chapters: { id: string; number: number; topic: string }[];
 }
 
-const FIGURE_ICONS: Record<string, { icon: LucideIcon; tone?: "signal" }> = {
-  casos: { icon: Users },
-  tasa: { icon: Activity },
-  severo: { icon: ShieldAlert, tone: "signal" },
-  departamento: { icon: MapPinned },
+const FIGURE_ICONS: Record<string, { icon: LucideIcon; tone: "accent" | "blue" | "signal" | "ochre"; bar: string }> = {
+  casos: { icon: Users, tone: "accent", bar: "border-t-accent" },
+  tasa: { icon: Activity, tone: "blue", bar: "border-t-blue" },
+  severo: { icon: ShieldAlert, tone: "signal", bar: "border-t-signal" },
+  departamento: { icon: MapPinned, tone: "ochre", bar: "border-t-ochre" },
 };
 
 const ENTRIES = [
   { href: "/explorar", icon: LayoutDashboard, title: "Explora el panel", text: "Filtra por año, departamento, tipo de violencia y riesgo.", primary: true },
-  { href: "/comparar", icon: GitCompareArrows, title: "Compara años y departamentos", text: "Siempre con los mismos meses en ambos lados." },
-  { href: "/metodologia/datos", icon: BookOpen, title: "Cómo se calcularon las cifras", text: "Datos, pruebas estadísticas y modelos." },
+  { href: "/comparar", tone: "blue", icon: GitCompareArrows, title: "Compara años y departamentos", text: "Siempre con los mismos meses en ambos lados." },
+  { href: "/metodologia/datos", tone: "ochre", icon: BookOpen, title: "Cómo se calcularon las cifras", text: "Datos, pruebas estadísticas y modelos." },
 ] as const;
 
 // Static: rendered at build time and never hydrated.
@@ -56,7 +56,7 @@ export function Cover({ cover, chapters }: CoverProps) {
                       <entry.icon className="size-4" strokeWidth={2} />
                     </span>
                   ) : (
-                    <IconChip icon={entry.icon} />
+                    <IconChip icon={entry.icon} tone={"tone" in entry ? entry.tone : "accent"} />
                   )}
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-body font-semibold">{entry.title}</span>
@@ -75,7 +75,7 @@ export function Cover({ cover, chapters }: CoverProps) {
           {cover.figures.map((figure, i) => (
             <li
               key={figure.id}
-              className="min-w-0 animate-rise rounded-card border border-line/80 bg-surface p-4 shadow-card sm:p-5"
+              className={`min-w-0 animate-rise overflow-hidden rounded-card border border-t-[3px] border-line/80 bg-surface p-4 shadow-card sm:p-5 ${FIGURE_ICONS[figure.id]?.bar ?? ""}`}
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <Stat

@@ -24,7 +24,8 @@ const domain = selectionDomain(data.cubeBase);
 const CHART_ROLE = { trend: "img", map: "group" } as const;
 const findSvg = (name: "trend" | "map") =>
   document.querySelector<SVGSVGElement>(`[data-report="${name}"] svg[role="${CHART_ROLE[name]}"]`);
-const TREND_COLOR = "#1c665d";
+const TREND_COLOR = "#2d6a4f";
+const BADGES = ["bg-accent", "bg-blue", "bg-signal", "bg-ochre"] as const;
 const bands = missingMonthBands(data.manifest.months_by_year);
 const allYears = Object.keys(data.manifest.months_by_year).map(Number).sort((a, b) => a - b);
 const periodYears = `${allYears[0]}–${allYears.at(-1)}`;
@@ -71,7 +72,7 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-2">
+      <div className="z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-(--header-h) lg:-mt-2 lg:bg-page/85 lg:py-2 lg:backdrop-blur-md">
         <FilterBar
           domain={domain}
           monthsByYear={monthsByYear}
@@ -122,7 +123,7 @@ export function Dashboard() {
             <ol className="flex flex-col gap-3 text-body leading-6 text-ink" aria-live="polite">
               {highlights.map((sentence, i) => (
                 <li key={sentence} className="flex gap-3">
-                  <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-signal text-caption font-semibold text-white">
+                  <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-caption font-semibold text-white ${BADGES[i % BADGES.length]}`}>
                     {String.fromCharCode(65 + i)}
                   </span>
                   <span>{sentence}</span>

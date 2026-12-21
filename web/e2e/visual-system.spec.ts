@@ -71,3 +71,15 @@ test("serif is used for big numbers and the page does not scroll sideways at 320
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("the panel filters stick right below the header, not under it", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Filters are sticky from lg only");
+  await page.goto("/explorar");
+  await page.locator("astro-island:not([ssr])").first().waitFor({ state: "attached" });
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  const header = await page.locator("#site-header").boundingBox();
+  const filters = await page.getByRole("region", { name: "Filtros" }).boundingBox();
+  expect(filters?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);
+  expect(filters?.y ?? Infinity).toBeLessThan((header?.height ?? 0) + 24);
+});

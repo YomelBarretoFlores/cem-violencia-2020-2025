@@ -20,7 +20,7 @@ function Metric({ label, value, unit }: { label: string; value: string; unit?: s
       <dt className="text-caption font-semibold tracking-[0.07em] text-ink-muted uppercase">{label}</dt>
       <dd className="mt-1 font-serif text-[1.375rem] leading-none font-semibold tabular-nums text-ink">
         {value}
-        {unit && <span className="ml-1 font-sans text-caption font-medium text-ink-subtle">{unit}</span>}
+        {unit && <span className="mt-1 block font-sans text-caption font-medium text-ink-subtle">{unit}</span>}
       </dd>
     </div>
   );
@@ -92,6 +92,7 @@ export function MapSection({
             />
           }
         >
+          <div className="rounded-xl border border-line/70 bg-[#f4f6f0] p-3 sm:p-4">
           <Choropleth
             shapes={shapes}
             values={view.values}
@@ -102,6 +103,7 @@ export function MapSection({
             formatValue={formatRate}
             ariaLabel="Mapa del Perú por departamento"
           />
+          </div>
         </ChartFrame>
       </div>
       <div className="flex flex-col gap-3 md:col-span-12 lg:col-span-5 [&>section]:shrink-0">

@@ -250,8 +250,8 @@ describe("Choropleth class chips", () => {
     expect(dimmed()).toBe(0);
   });
 
-  it("gives the pressed chip a 2px ink outline", () => {
+  it("gives the pressed chip an ink border", () => {
     renderMap();
-    expect(screen.getByRole("button", { name: "0–400" }).className).toContain("aria-pressed:outline-ink");
+    expect(screen.getByRole("button", { name: "0–400" }).className).toContain("aria-pressed:border-ink");
   });
 });

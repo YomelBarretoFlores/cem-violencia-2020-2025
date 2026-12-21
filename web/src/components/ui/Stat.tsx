@@ -14,7 +14,7 @@ interface StatProps {
   comparison?: ReactNode;
   context?: ReactNode;
   icon?: LucideIcon;
-  iconTone?: "accent" | "signal" | "neutral";
+  iconTone?: "accent" | "signal" | "blue" | "ochre" | "neutral";
   /** Small chart under the figures, e.g. a <Sparkline />. */
   chart?: ReactNode;
   /** "display": serif number that never wraps (default). "text": serif name that may wrap. */

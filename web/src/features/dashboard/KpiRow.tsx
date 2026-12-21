@@ -7,10 +7,11 @@ import { formatInteger, formatMonthRange, formatPercent, formatPerThousand, form
 import type { DashboardView } from "./viewModel";
 
 const SIGNAL = "#b4532a";
+const BLUE = "#2f5f9e";
 
-const Tile = ({ children, delay }: { children: React.ReactNode; delay: number }) => (
+const Tile = ({ children, delay, tone }: { children: React.ReactNode; delay: number; tone: string }) => (
   <div
-    className="flex min-w-0 animate-rise flex-col rounded-card border border-line/80 bg-surface p-3.5 shadow-card transition-shadow hover:shadow-lift sm:p-5"
+    className={`relative flex min-w-0 animate-rise flex-col overflow-hidden border-t-[3px] ${tone} rounded-card border border-line/80 bg-surface p-3.5 shadow-card transition-shadow hover:shadow-lift sm:p-5`}
     style={{ animationDelay: `${delay}ms` }}
   >
     {children}
@@ -23,13 +24,13 @@ function TopThree({ rows }: { rows: DashboardView["topDepartments"] }) {
     <ol aria-label="Tres departamentos con la tasa más alta" className="flex flex-col gap-1.5">
       {rows.map((row, i) => (
         <li key={row.department} className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2 text-caption">
-          <span className={`grid size-4 place-items-center rounded-full text-[0.625rem] font-semibold text-white ${i === 0 ? "bg-signal" : "bg-ink-subtle"}`}>
+          <span className={`grid size-4 place-items-center rounded-full text-[0.625rem] font-semibold text-white ${i === 0 ? "bg-ochre" : "bg-ink-subtle"}`}>
             {i + 1}
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-ink">{row.department}</span>
             <span aria-hidden className="h-1 rounded-full bg-band">
-              <span className={`block h-1 rounded-full ${i === 0 ? "bg-signal" : "bg-muted-mark"}`} style={{ width: `${(row.rate / max) * 100}%` }} />
+              <span className={`block h-1 rounded-full ${i === 0 ? "bg-ochre" : "bg-muted-mark"}`} style={{ width: `${(row.rate / max) * 100}%` }} />
             </span>
           </span>
           <span className="tabular-nums text-ink-muted">{formatRate(row.rate)}</span>
@@ -56,7 +57,7 @@ export function KpiRow({ view, period, year }: { view: DashboardView; period: st
   const trendSpan = `${view.trend[0]?.year ?? ""}–${view.trend.at(-1)?.year ?? ""}`;
   return (
     <section aria-label="Indicadores" className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-      <Tile delay={0}>
+      <Tile delay={0} tone="border-t-accent">
         <Stat
           icon={Users}
           label="Casos atendidos"
@@ -72,19 +73,20 @@ export function KpiRow({ view, period, year }: { view: DashboardView; period: st
           chart={<Trend caption={`Por mes, ${trendSpan}`}><Sparkline values={view.trend.map((p) => p.cases)} /></Trend>}
         />
       </Tile>
-      <Tile delay={60}>
+      <Tile delay={60} tone="border-t-blue">
         <Stat
           icon={Activity}
+          iconTone="blue"
           label="Casos por 100,000 mujeres"
           value={rate ? <AnimatedNumber value={rate.rate} format={formatRate} /> : "—"}
           comparison={
             !rate ? undefined : rate.nationalRate !== undefined ? `Nacional: ${formatRate(rate.nationalRate)}` : "Tasa nacional"
           }
           context={!rate ? "Elige un año para ver la tasa." : `Equivale a ${formatPerThousand(rate.rate)}.`}
-          chart={<Trend caption={`Por año, ${yearSpan}`}><Sparkline values={yearlyRates} /></Trend>}
+          chart={<Trend caption={`Por año, ${yearSpan}`}><Sparkline values={yearlyRates} color={BLUE} /></Trend>}
         />
       </Tile>
-      <Tile delay={120}>
+      <Tile delay={120} tone="border-t-signal">
         <Stat
           icon={ShieldAlert}
           iconTone="signal"
@@ -95,10 +97,11 @@ export function KpiRow({ view, period, year }: { view: DashboardView; period: st
           chart={<Trend caption={`Por año, ${yearSpan}`}><Sparkline values={yearlySevere} color={SIGNAL} /></Trend>}
         />
       </Tile>
-      <Tile delay={180}>
+      <Tile delay={180} tone="border-t-ochre">
         <Stat
           size="text"
           icon={MapPinned}
+          iconTone="ochre"
           label="Tasa más alta"
           value={topDepartments[0]?.department ?? "—"}
           comparison={topDepartments[0] ? `${formatRate(topDepartments[0].rate)} por 100,000 mujeres · ${topDepartments[0].year}` : undefined}

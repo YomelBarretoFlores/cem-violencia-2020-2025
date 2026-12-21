@@ -13,9 +13,10 @@ export const VIOLENCE_TYPE_COLORS = {
 } as const;
 
 export const RISK_COLORS: Record<RiskLevel, string> = {
-  Leve: "#b3aa9e",
-  Moderado: "#7a7064",
-  Severo: "#3b352f",
+  Leve: "#e6c98d",
+  Moderado: "#cc8547",
+  Severo: "#9c3f22",
 };
 
-export const MAP_SEQUENTIAL = ["#86bfb4", "#5aa497", "#35857a", "#1c665d", "#0d4741"] as const;
+// Multi-hue sequential (sand to forest), lightness strictly decreasing: OKLab L 0.90, 0.84, 0.73, 0.59, 0.43.
+export const MAP_SEQUENTIAL = ["#f0dfa6", "#c3d48f", "#82b77f", "#3f8f6c", "#1f5e45"] as const;

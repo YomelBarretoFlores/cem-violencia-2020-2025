@@ -10,7 +10,7 @@ const isCurrent = ({ href, section }: NavItem) =>
   href === current || (section !== undefined && (current === section || current.startsWith(`${section}/`)));
 ---
 
-<header class="sticky top-0 z-30 border-b border-line/80 bg-surface/90 backdrop-blur">
+<header id="site-header" class="sticky top-0 z-30 border-b border-line/80 bg-surface/90 backdrop-blur">
   <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
     <a href="/" class="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none">
       <span aria-hidden class="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-white">
@@ -50,3 +50,13 @@ const isCurrent = ({ href, section }: NavItem) =>
     </div>
   </div>
 </header>
+
+<script>
+  // Keeps --header-h equal to the real header height (it wraps on narrow screens).
+  const header = document.getElementById("site-header");
+  if (header) {
+    const sync = () => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    new ResizeObserver(sync).observe(header);
+    sync();
+  }
+</script>

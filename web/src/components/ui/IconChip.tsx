@@ -4,6 +4,8 @@ import { cn } from "@/lib/cn";
 const TONES = {
   accent: "bg-accent-soft text-accent",
   signal: "bg-signal-soft text-signal",
+  blue: "bg-blue-soft text-blue",
+  ochre: "bg-ochre-soft text-ochre",
   neutral: "bg-band text-ink-muted",
 } as const;
 

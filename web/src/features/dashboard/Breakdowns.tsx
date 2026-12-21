@@ -5,10 +5,16 @@ import { RISK_LEVELS } from "@/data/constants";
 import type { Cube } from "@/data/schemas";
 import { distribution, type DistributionRow, type Selection } from "@/domain";
 import { formatInteger, formatPercent } from "@/lib/format";
-import { RISK_COLORS } from "@/styles/palette";
+import { RISK_COLORS, VIOLENCE_TYPE_COLORS } from "@/styles/palette";
 import { ageFinding, bondFinding, formsFinding, typeRiskFinding } from "./findings";
 import { useCube } from "./useCube";
 import type { DashboardView } from "./viewModel";
+
+// Aggression forms are labeled "<type> - <form>": the bar takes its violence type's color.
+const formColor = (label: string) => {
+  const type = Object.keys(VIOLENCE_TYPE_COLORS).find((t) => label.startsWith(t.split(" ")[0] as string));
+  return type ? VIOLENCE_TYPE_COLORS[type as keyof typeof VIOLENCE_TYPE_COLORS] : undefined;
+};
 
 // Lists show the top few by default; the table view keeps every row.
 const LIST_LIMIT = 5;
@@ -28,7 +34,7 @@ function Empty({ error }: { error: boolean }) {
   );
 }
 
-function BreakdownCard({ title, kicker, finding, description, dimension, load, selection, maxItems, total, note }: {
+function BreakdownCard({ title, kicker, finding, description, dimension, load, selection, maxItems, total, note, colorOf }: {
   title: string;
   kicker: string;
   finding: (rows: DistributionRow[]) => string | null;
@@ -39,6 +45,7 @@ function BreakdownCard({ title, kicker, finding, description, dimension, load, s
   maxItems?: number;
   total?: number;
   note?: string;
+  colorOf?: (label: string) => string | undefined;
 }) {
   const state = useCube(load);
   if (state.status === "loading") {
@@ -67,7 +74,7 @@ function BreakdownCard({ title, kicker, finding, description, dimension, load, s
       ) : (
         <BarList
           ariaLabel={title}
-          items={items.map((i) => ({ label: i.label, value: i.cases, note: formatPercent(i.share) }))}
+          items={items.map((i) => ({ label: i.label, value: i.cases, note: formatPercent(i.share), color: colorOf?.(i.label) }))}
           formatValue={formatInteger}
           maxItems={maxItems}
           accent="first"
@@ -147,6 +154,7 @@ export function Breakdowns({ view, selection }: { view: DashboardView; selection
           title="Formas de agresión más frecuentes"
           kicker="Formas de agresión"
           finding={formsFinding}
+          colorOf={formColor}
           description="Las 10 formas registradas con más casos."
           dimension="aggression_form"
           load={loadForms}

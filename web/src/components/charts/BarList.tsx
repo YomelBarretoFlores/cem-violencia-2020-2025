@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ACCENT, MUTED, TRACK } from "./theme";
 
-const ACCENT_STRONG = "#0d4741";
+const ACCENT_STRONG = "#1f4d39";
 
 interface BarListProps {
-  items: { label: string; value: number; note?: string }[];
+  items: { label: string; value: number; note?: string; color?: string }[];
   formatValue: (v: number) => string;
   ariaLabel: string;
   maxItems?: number;
@@ -52,7 +52,7 @@ export function BarList({ items, formatValue, ariaLabel, maxItems, highlight, on
                     className="chart-grow h-full rounded-full transition-[width,background-color] duration-500 ease-out"
                     style={{
                       width: `${Math.max(0, item.value / max) * 100}%`,
-                      backgroundColor: barColor(accent, item === sorted[0], isHighlighted),
+                      backgroundColor: item.color ?? barColor(accent, item === sorted[0], isHighlighted),
                     }}
                   />
                 </div>
