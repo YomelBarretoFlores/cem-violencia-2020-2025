@@ -6,7 +6,10 @@ export const SITE = {
 } as const;
 
 // Pages are added here as each section ships.
-export const NAVIGATION = [{ href: "/", label: "Panel" }] as const;
+export const NAVIGATION = [
+  { href: "/", label: "Panel" },
+  { href: "/comparar", label: "Comparar" },
+] as const;
 
 export const HELPLINE = {
   number: "100",

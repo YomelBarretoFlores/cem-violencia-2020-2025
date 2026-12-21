@@ -1,0 +1,9 @@
+---
+import { ComparisonPage } from "@/features/comparison/ComparisonPage";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Comparar">
+  <h1 class="mb-4 text-xl font-semibold text-ink">Comparar años y departamentos</h1>
+  <ComparisonPage client:load />
+</BaseLayout>
