@@ -8,6 +8,8 @@ export { Emphasis } from "./Emphasis";
 export { FeatureCard } from "./FeatureCard";
 export { FindingHeading } from "./FindingHeading";
 export { Kicker } from "./Kicker";
+export { Select } from "./Select";
+export type { SelectOption } from "./Select";
 export { SegmentedControl } from "./SegmentedControl";
 export { Skeleton } from "./Skeleton";
 export { Stat } from "./Stat";

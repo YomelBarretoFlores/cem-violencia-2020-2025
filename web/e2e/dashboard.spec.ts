@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./helpers";
 
 // Astro drops the ssr attribute once the island has hydrated.
 const open = async (page: Page, url: string) => {
@@ -11,12 +12,12 @@ const filtersButton = (page: Page) => page.getByRole("button", { name: /^Filtros
 
 async function chooseFilter(page: Page, question: string, value: string) {
   if (!(await filtersButton(page).isVisible())) {
-    await page.getByRole("combobox", { name: question }).selectOption(value);
+    await choose(page.getByRole("combobox", { name: question }), value);
     return;
   }
   await filtersButton(page).click();
   const dialog = page.getByRole("dialog", { name: "Filtros" });
-  await dialog.getByRole("combobox", { name: question }).selectOption(value);
+  await choose(dialog.getByRole("combobox", { name: question }), value);
   await dialog.getByRole("button", { name: "Aplicar" }).click();
 }
 
@@ -26,7 +27,7 @@ const kpi = (page: Page, label: string) =>
 test("defaults to the latest year for the whole country", async ({ page }) => {
   await open(page, "/");
   if (await filtersButton(page).isVisible()) await expect(filtersButton(page)).toHaveAccessibleName("Filtros");
-  else await expect(page.getByRole("combobox", { name: "¿Qué año?" })).toHaveValue("2025");
+  else await expect(page.getByRole("combobox", { name: "¿Qué año?" })).toHaveAttribute("data-value", "2025");
   await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
 });
 
@@ -47,7 +48,7 @@ test("restores the selection from the URL", async ({ page }) => {
   await open(page, "/?anio=2021&tipo=Sexual");
   await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText("Violencia sexual");
   if (!(await filtersButton(page).isVisible()))
-    await expect(page.getByRole("combobox", { name: "¿Qué tipo de violencia?" })).toHaveValue("Sexual");
+    await expect(page.getByRole("combobox", { name: "¿Qué tipo de violencia?" })).toHaveAttribute("data-value", "Sexual");
   await expect(kpi(page, "Casos atendidos")).toContainText("ene–mar y jul–dic");
 });
 

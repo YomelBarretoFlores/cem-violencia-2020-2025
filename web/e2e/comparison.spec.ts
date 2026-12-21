@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./helpers";
 
 // Astro drops the ssr attribute once the island has hydrated.
 const open = async (page: Page, url: string) => {
@@ -19,8 +20,8 @@ test("compares the shared months of 2020 and 2021 and keeps them in the URL", as
   await expect(page.getByText("Meses comparados: ene–mar y jul–dic")).toHaveCount(0);
   await expect(page.getByText("Meses comparados: ene–dic")).toBeVisible();
 
-  await page.getByLabel("Año A", { exact: true }).selectOption("2020");
-  await page.getByLabel("Año B", { exact: true }).selectOption("2021");
+  await choose(page.getByLabel("Año A", { exact: true }), /^2020/);
+  await choose(page.getByLabel("Año B", { exact: true }), /^2021/);
   await expect(page.getByText("Meses comparados: ene–mar y jul–dic")).toBeVisible();
   await expect(page.getByText("2020 no tiene registros de abr–jun")).toBeVisible();
   await expect(page).toHaveURL(/a=2020/);
@@ -28,16 +29,16 @@ test("compares the shared months of 2020 and 2021 and keeps them in the URL", as
 
   await page.reload();
   await page.locator("astro-island:not([ssr])").first().waitFor({ state: "attached" });
-  await expect(page.getByLabel("Año A", { exact: true })).toHaveValue("2020");
+  await expect(page.getByLabel("Año A", { exact: true })).toHaveAttribute("data-value", "2020");
   await expect(page.getByText("Meses comparados: ene–mar y jul–dic")).toBeVisible();
 });
 
 test("restores department, type and risk from the URL", async ({ page }) => {
   await open(page, "/comparar?departamento=Cusco&tipo=Sexual&riesgo=Severo&deps=Puno");
-  await expect(page.getByLabel("Departamento", { exact: true })).toHaveValue("Cusco");
-  await expect(page.getByLabel("Tipo de violencia", { exact: true })).toHaveValue("Sexual");
-  await expect(page.getByLabel("Nivel de riesgo", { exact: true })).toHaveValue("Severo");
-  await expect(page.getByLabel("Departamento 1", { exact: true })).toHaveValue("Puno");
+  await expect(page.getByLabel("Departamento", { exact: true })).toHaveAttribute("data-value", "Cusco");
+  await expect(page.getByLabel("Tipo de violencia", { exact: true })).toHaveAttribute("data-value", "Sexual");
+  await expect(page.getByLabel("Nivel de riesgo", { exact: true })).toHaveAttribute("data-value", "Severo");
+  await expect(page.getByLabel("Departamento 1", { exact: true })).toHaveAttribute("data-value", "Puno");
 });
 
 test("compares three departments with the national line and no 2020", async ({ page }) => {
@@ -59,7 +60,7 @@ test("shows the published interval only without filters", async ({ page }) => {
   await open(page, "/comparar");
   const rates = page.getByRole("region", { name: "Tasas en 2025" });
   await expect(rates).toContainText(/intervalo del 95 %:/);
-  await page.getByLabel("Tipo de violencia", { exact: true }).selectOption("Sexual");
+  await choose(page.getByLabel("Tipo de violencia", { exact: true }), "Sexual");
   await expect(rates).not.toContainText(/intervalo del 95 %:/);
   await expect(rates).toContainText("solo se publica sin filtros");
 });

@@ -1,3 +1,5 @@
+import { Select } from "@/components/ui/Select";
+
 export interface FieldOption {
   value: string;
   label: string;
@@ -16,22 +18,18 @@ interface FieldProps {
 export function Field({ id, label, value, onChange, options, disabled }: FieldProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-ink-muted">
+      <label id={`${id}-label`} htmlFor={id} className="text-xs font-medium text-ink-muted">
         {label}
       </label>
-      <select
+      <Select
         id={id}
+        labelledBy={`${id}-label`}
         value={value}
+        onChange={onChange}
+        options={options}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full min-w-0 rounded-md border border-line-strong bg-surface px-2.5 text-sm text-ink disabled:opacity-50"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        size="sm"
+      />
     </div>
   );
 }

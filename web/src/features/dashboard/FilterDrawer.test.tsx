@@ -27,6 +27,11 @@ function Harness({ onChange }: { onChange?: (patch: Partial<Selection>) => void 
   );
 }
 
+const choose = (combobox: HTMLElement, label: string) => {
+  fireEvent.click(combobox);
+  fireEvent.click(screen.getByRole("option", { name: label }));
+};
+
 const openDrawer = () => {
   fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
   return screen.getByRole("dialog", { name: "Filtros" });
@@ -67,7 +72,7 @@ describe("mobile filter drawer", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const dialog = openDrawer();
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), { target: { value: "Cusco" } });
+    choose(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ department: "Cusco" }));
@@ -78,7 +83,7 @@ describe("mobile filter drawer", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const dialog = openDrawer();
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), { target: { value: "Cusco" } });
+    choose(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -87,9 +92,9 @@ describe("mobile filter drawer", () => {
     render(<Harness />);
     const dialog = openDrawer();
     const where = within(dialog).getByRole("combobox", { name: "¿Dónde?" });
-    fireEvent.change(where, { target: { value: "Cusco" } });
+    choose(where, "Cusco");
     fireEvent.click(within(dialog).getByRole("button", { name: "Restablecer" }));
-    expect(where).toHaveValue("");
+    expect(where).toHaveAttribute("data-value", "");
   });
 
   it("shows the count of active filters on the button and one removable chip each", () => {
@@ -97,8 +102,8 @@ describe("mobile filter drawer", () => {
     const button = screen.getByRole("button", { name: /^Filtros/ });
     expect(button).toHaveAccessibleName("Filtros");
     const dialog = openDrawer();
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), { target: { value: "Cusco" } });
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "¿Qué tipo de violencia?" }), { target: { value: "Física" } });
+    choose(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
+    choose(within(dialog).getByRole("combobox", { name: "¿Qué tipo de violencia?" }), "Física");
     fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
     expect(screen.getByRole("button", { name: "Filtros, 2 activos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Quitar Cusco" })).toBeInTheDocument();

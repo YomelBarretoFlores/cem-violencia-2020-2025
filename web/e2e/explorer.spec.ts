@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./helpers";
 
 // Astro drops the ssr attribute once the island has hydrated.
 const open = async (page: Page, url: string) => {
@@ -49,7 +50,7 @@ test.describe("filters on a phone", () => {
     await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
 
     await filtersButton(page).click();
-    await dialog(page).getByRole("combobox", { name: "¿Dónde?" }).selectOption("Cusco");
+    await choose(dialog(page).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
     // Nothing changes until "Aplicar".
     await expect(page).not.toHaveURL(/departamento/);
     await dialog(page).getByRole("button", { name: "Aplicar" }).click();
@@ -106,7 +107,7 @@ test.describe("explorer panel", () => {
     await expect(filtersButton(page)).toBeHidden();
     for (const question of ["¿Qué año?", "¿Dónde?", "¿Qué tipo de violencia?", "¿Qué nivel de riesgo?"])
       await expect(page.getByRole("combobox", { name: question })).toBeVisible();
-    await page.getByRole("combobox", { name: "¿Qué nivel de riesgo?" }).selectOption("Severo");
+    await choose(page.getByRole("combobox", { name: "¿Qué nivel de riesgo?" }), "Severo");
     await expect(page).toHaveURL(/riesgo=Severo/);
     await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText("Riesgo severo");
   });

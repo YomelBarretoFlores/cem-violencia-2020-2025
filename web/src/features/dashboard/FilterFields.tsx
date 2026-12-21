@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/Select";
 import type { RiskLevel } from "@/data/constants";
 import type { Selection, SelectionDomain } from "@/domain";
 import { formatMonthRange } from "@/lib/format";
@@ -22,7 +23,7 @@ function Field({ id, step, label, value, onChange, options }: {
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="flex items-center gap-1.5 text-caption font-medium text-ink">
+      <label id={`${id}-label`} htmlFor={id} className="flex items-center gap-1.5 text-caption font-medium text-ink">
         <span
           aria-hidden
           className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-caption font-semibold text-accent-strong"
@@ -31,18 +32,13 @@ function Field({ id, step, label, value, onChange, options }: {
         </span>
         {label}
       </label>
-      <select
+      <Select
         id={id}
+        labelledBy={`${id}-label`}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full min-w-0 rounded-md border border-line-strong bg-surface px-2.5 text-body text-ink lg:h-9"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={options}
+      />
     </div>
   );
 }

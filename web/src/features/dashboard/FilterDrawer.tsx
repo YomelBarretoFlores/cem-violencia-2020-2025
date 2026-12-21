@@ -14,7 +14,7 @@ interface FilterDrawerProps {
   onClose: () => void;
 }
 
-const FOCUSABLE = 'button:not([disabled]), select:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Bottom sheet on small screens. Edits stay in a draft until "Aplicar".
 export function FilterDrawer({ domain, monthsByYear, selection, returnFocusTo, onApply, onClose }: FilterDrawerProps) {
@@ -25,7 +25,7 @@ export function FilterDrawer({ domain, monthsByYear, selection, returnFocusTo, o
     const target = returnFocusTo.current;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    dialog.current?.querySelector<HTMLElement>("select")?.focus();
+    dialog.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
       target?.focus();
