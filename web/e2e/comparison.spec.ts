@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { choose } from "./helpers";
+import { choose, sections } from "./helpers";
 
 // Astro drops the ssr attribute once the island has hydrated.
 const open = async (page: Page, url: string) => {
@@ -10,7 +10,7 @@ const open = async (page: Page, url: string) => {
 
 test("opens from the navigation", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Comparar" }).click();
+  await (await sections(page)).getByRole("link", { name: "Comparar" }).click();
   await expect(page).toHaveURL(/\/comparar$/);
   await expect(page.getByRole("heading", { level: 1, name: "Comparar años y departamentos" })).toBeVisible();
 });

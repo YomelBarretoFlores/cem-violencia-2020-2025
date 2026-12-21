@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { sections } from "./helpers";
 import { readFileSync } from "node:fs";
 
 const generated = (name: string) =>
@@ -15,12 +16,11 @@ const PAGES = [
 
 test("the header opens the methodology and marks it as current", async ({ page }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Secciones" });
-  await nav.getByRole("link", { name: "Metodología" }).click();
+  await (await sections(page)).getByRole("link", { name: "Metodología" }).click();
   await expect(page).toHaveURL(/\/metodologia\/datos$/);
-  await expect(nav.getByRole("link", { name: "Metodología" })).toHaveAttribute("aria-current", "page");
+  await expect((await sections(page)).getByRole("link", { name: "Metodología" })).toHaveAttribute("aria-current", "page");
   await page.goto("/metodologia/modelos");
-  await expect(nav.getByRole("link", { name: "Metodología" })).toHaveAttribute("aria-current", "page");
+  await expect((await sections(page)).getByRole("link", { name: "Metodología" })).toHaveAttribute("aria-current", "page");
 });
 
 test("the footer links to the methodology", async ({ page }) => {
