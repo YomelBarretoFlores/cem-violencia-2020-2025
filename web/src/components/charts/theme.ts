@@ -1,0 +1,20 @@
+// Hex copies of the Tailwind tokens so exported SVG/PDF keeps its colors.
+export const GRID = "#e4dfd6";
+export const AXIS_TEXT = "#6b645b";
+export const INK = "#1f1c18";
+export const ACCENT = "#1c665d";
+export const BAND = "#e7efed";
+
+const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const luminance = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.2126 * lin(((n >> 16) & 255) / 255) + 0.7152 * lin(((n >> 8) & 255) / 255) + 0.0722 * lin((n & 255) / 255);
+};
+
+// Direct labels on a fill take whichever of ink/white contrasts more.
+export function textOn(fill: string): string {
+  const l = luminance(fill);
+  const onWhite = 1.05 / (l + 0.05);
+  const onInk = (l + 0.05) / (luminance(INK) + 0.05);
+  return onWhite >= onInk ? "#ffffff" : INK;
+}
