@@ -11,9 +11,11 @@ Branch: `feat/web-report-methodology` (shared with web-methodology; independent 
 
 ## Tasks
 
-- [ ] T1 S1–S3 — report model + CSV (pure, test-first), PDF builder, download actions in the dashboard, e2e download checks — delegated (parallel with web-methodology T1)
+- [x] T1 S1–S3 — report model + CSV (pure, test-first), PDF builder, download actions in the dashboard, e2e download checks — delegated (parallel with web-methodology T1) — f26704b, 08ba3d0
 
 ## Log
 
 - L1 (2026-12-20) User request (odd/tasks/data-pipeline.md L1): "... y descargar un reporte." User: "Bien, continúa."
 - L2 (2026-12-20) Installed jspdf 4.2.1 and svg2pdf.js 2.9.0 (peer jspdf ^4 OK). One branch for report and methodology: disjoint edit surfaces, built in parallel.
+- L3 (2026-12-20) T1 (writer): csv.ts, reportModel.ts (sync, takes loaded cubes), pdf.ts (dynamic jspdf + svg2pdf, pdfSafe for glyphs outside WinAnsi), ReportActions in a toolbar above the KPIs. RED observed on the 3 test files. PDF for Cusco 2025: 3 pages, 83 KB, KPIs 9,190 / 1,325.1 / +0.3% / 17%, accents correct, trend and map as vectors. Bundle: Dashboard chunk 24.1 -> 26.3 KB gz; jspdf (127 KB gz) and svg2pdf (25 KB gz) load only on click (e2e asserts no jspdf request before the click). CSV Cusco 2025 sums 9,190. Known limit: a chart switched to "Ver tabla" is not in the DOM, so the PDF notes it was not visible.
+- L4 (2026-12-20) Seam (08ba3d0): the breakdown distribution duplicated in reportModel and Breakdowns moved to domain/distribution.ts (tests); glob no longer re-imports cube_base; chunk warning limit 700 kB for the lazy forms cube. vitest 227/227, astro check clean, eslint clean, build without warnings, e2e 78/78.

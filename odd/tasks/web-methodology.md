@@ -12,9 +12,11 @@ Branch: `feat/web-report-methodology` · Delivery: ask-on-risk · Runner: `pnpm 
 
 ## Tasks
 
-- [ ] T1 S1–S4 — narrowed schemas + 5 static pages + nav/footer + tests (schemas against real artifacts, e2e smoke/axe per page) — delegated (parallel with web-report T1)
+- [x] T1 S1–S4 — narrowed schemas + 5 static pages + nav/footer + tests (schemas against real artifacts, e2e smoke/axe per page) — delegated (parallel with web-report T1) — 9bf5c98, 08ba3d0
 
 ## Log
 
 - L1 (2026-12-20) User request (odd/tasks/data-pipeline.md L1) quoted in S1. User: "Bien, continúa."
 - L2 (2026-12-20) Data finding to document (web-dashboard L6): national Jul–Sep 2020 = 4,862 / 4,101 / 6,360 cases vs ~15,000 in other months; Cusco Sep 2020 = 3. Must be computed from the cube, not typed.
+- L3 (2026-12-20) T1 (writer, resumed once after an auth interruption): narrowed zod schemas (5 broken samples rejected), helpers per page with tests (RED observed), 6 pages (index redirects to datos), SideNav, AssumptionTable (icon + Cumple / No cumple / No verificable; row independence "No verificable": no person id), header marks Metodología for /metodologia/*, footer link, nav wraps (fixed a 38 px overflow at 320 px). Gaps in the JSON: file sizes and sheet name (static text), statistical thresholds mirrored from analysis/src/cem/stats.py as constants, model limitations and exclusion reasons are English in the JSON and translated statically with a length guard that fails the build if the pipeline adds one. Correction to L2: other 2021 months are ~12,000, the page uses computed 2020/2021 shares (32%–50%).
+- L4 (2026-12-20) Visual review: fixed a missing space in the chi-square summary (08ba3d0). Cramér V values match Phase A (0.195 type, 0.146 department).
