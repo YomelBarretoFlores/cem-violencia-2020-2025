@@ -1,9 +1,34 @@
 ---
+import { FindingHeading } from "@/components/ui/FindingHeading";
+import { loadBreakdownCube, loadCubeBase, loadFormsCube, loadManifest, loadPopulation } from "@/data/artifacts";
+import { buildStory } from "@/domain/story";
 import { Dashboard } from "@/features/dashboard/Dashboard";
+import { Cover } from "@/features/story/Cover";
+import { Story } from "@/features/story/Story";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+
+// The story is static national data: it is computed at build time and only its charts hydrate.
+const story = buildStory({
+  manifest: loadManifest(),
+  cubeBase: loadCubeBase(),
+  population: loadPopulation(),
+  ageGroup: await loadBreakdownCube("age_group"),
+  aggressorBond: await loadBreakdownCube("aggressor_bond"),
+  forms: await loadFormsCube(),
+});
 ---
 
 <BaseLayout>
-  <h1 class="sr-only">Panel de casos atendidos</h1>
-  <Dashboard client:idle />
+  <Cover cover={story.cover} chapters={story.chapters.map(({ id, number, topic }) => ({ id, number, topic }))} />
+  <Story client:visible story={story} />
+  <section id="explora" aria-labelledby="explora-titulo" class="mt-12 flex scroll-mt-4 flex-col gap-4 border-t border-line-strong pt-8 lg:mt-16 lg:pt-12">
+    <FindingHeading
+      as="h2"
+      id="explora-titulo"
+      kicker="Tu propia consulta"
+      title="Explora los datos"
+      lead="Elige un año, un departamento, un tipo de violencia o un nivel de riesgo. Las cifras, el mapa y los gráficos se actualizan con tu elección."
+    />
+    <Dashboard client:idle />
+  </section>
 </BaseLayout>
