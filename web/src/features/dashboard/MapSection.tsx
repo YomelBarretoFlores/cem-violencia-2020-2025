@@ -178,7 +178,7 @@ export function MapSection({
             />
           }
         >
-          <div className="rounded-xl border border-line/70 bg-[#f4f6f0] p-3 sm:p-4">
+          <div className="-mx-2 rounded-xl border border-line/70 bg-[#f4f6f0] p-2 sm:mx-0 sm:p-4">
           <Choropleth
             shapes={shapes}
             values={view.values}

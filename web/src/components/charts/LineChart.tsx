@@ -73,7 +73,8 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
 
   // A single series is named by the card title, so it needs no end label.
   const endLabels = series.length >= 2 && series.length <= 4 && width >= 480;
-  const right = endLabels ? 96 : 12;
+  // The last x tick is centered on the edge, so the margin keeps half a year label inside.
+  const right = endLabels ? 96 : 20;
   const innerH = height - M.top - M.bottom;
   const yMax = max(series.flatMap((s) => s.points.map((p) => p.y ?? 0))) || 1;
   const y = scaleLinear().domain([0, yMax]).nice(4).range([innerH, 0]);
@@ -266,7 +267,10 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
             {annotations?.map((a) => {
               const ax = x(a.x);
               if (ax < 0 || ax > innerW) return null;
-              const align = a.align ?? "right";
+              const wanted = a.align ?? "right";
+              // A label that does not fit on its side flips to the other one instead of being cut at the edge.
+              const fits = (side: "left" | "right") => (side === "right" ? innerW - ax - 8 : ax - 8) >= Math.min(a.label.length, 8) * NOTE_CHAR_PX;
+              const align = fits(wanted) ? wanted : wanted === "right" ? "left" : "right";
               const room = align === "right" ? innerW - ax - 8 : ax - 8;
               const lines = wrapLabel(a.label, Math.max(8, Math.min(24, Math.floor(room / NOTE_CHAR_PX))));
               const textX = align === "right" ? ax + 5 : ax - 5;

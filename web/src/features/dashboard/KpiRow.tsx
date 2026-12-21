@@ -9,9 +9,9 @@ import type { DashboardView } from "./viewModel";
 const SIGNAL = "#b4532a";
 const BLUE = "#2f5f9e";
 
-const Tile = ({ children, delay, tone }: { children: React.ReactNode; delay: number; tone: string }) => (
+const Tile = ({ children, delay, tone, wide }: { children: React.ReactNode; delay: number; tone: string; wide?: boolean }) => (
   <div
-    className={`relative flex min-w-0 animate-rise flex-col overflow-hidden border-t-[3px] ${tone} rounded-card border border-line/80 bg-surface p-3.5 shadow-card transition-shadow hover:shadow-lift sm:p-5`}
+    className={`${wide ? "col-span-2 sm:col-span-1" : ""} relative flex min-w-0 animate-rise flex-col overflow-hidden border-t-[3px] ${tone} rounded-card border border-line/80 bg-surface p-3.5 shadow-card transition-shadow hover:shadow-lift sm:p-5`}
     style={{ animationDelay: `${delay}ms` }}
   >
     {children}
@@ -57,7 +57,7 @@ export function KpiRow({ view, period, year }: { view: DashboardView; period: st
   const trendSpan = `${view.trend[0]?.year ?? ""}–${view.trend.at(-1)?.year ?? ""}`;
   return (
     <section aria-label="Indicadores" className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-      <Tile delay={0} tone="border-t-accent">
+      <Tile delay={0} tone="border-t-accent" wide>
         <Stat
           icon={Users}
           label="Casos atendidos"
@@ -97,7 +97,7 @@ export function KpiRow({ view, period, year }: { view: DashboardView; period: st
           chart={<Trend caption={`Por año, ${yearSpan}`}><Sparkline values={yearlySevere} color={SIGNAL} /></Trend>}
         />
       </Tile>
-      <Tile delay={180} tone="border-t-ochre">
+      <Tile delay={180} tone="border-t-ochre" wide>
         <Stat
           size="text"
           icon={MapPinned}

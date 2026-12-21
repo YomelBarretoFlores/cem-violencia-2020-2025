@@ -184,3 +184,31 @@ describe("ChartFrame", () => {
     expect(screen.getByText("el gráfico")).toBeInTheDocument();
   });
 });
+
+describe("LineChart labels on narrow widths", () => {
+  it("flips a right-aligned annotation to the left when it does not fit before the edge", () => {
+    const { container } = render(
+      <LineChart formatX={fmtX} formatY={fmtY} ariaLabel="Tendencia" series={oneSeries} annotations={[{ x: d(2020, 4), label: "Año 2025" }]} />,
+    );
+    const text = container.querySelector("[data-annotation] text");
+    expect(text).toHaveAttribute("text-anchor", "end");
+  });
+});
+
+describe("DataTable stacked on phones", () => {
+  it("labels every cell with its column and keeps table roles when stacked", () => {
+    render(
+      <DataTable
+        stack
+        caption="Modelos"
+        columns={[{ key: "m", label: "Modelo" }, { key: "f", label: "Macro-F1", align: "right" }]}
+        rows={[{ m: "KNN", f: 0.44 }]}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Modelos" });
+    expect(table).toHaveClass("table-stack");
+    const cell = screen.getByRole("cell", { name: "0.44" });
+    expect(cell).toHaveAttribute("data-label", "Macro-F1");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(2);
+  });
+});

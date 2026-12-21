@@ -175,3 +175,39 @@
   transform-origin: center bottom;
   animation-name: chart-grow-y;
 }
+
+/* Wide tables become one card per row on phones; each cell shows its column name. */
+@media (max-width: 639px) {
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr {
+    display: block;
+    width: 100%;
+  }
+  .table-stack tr {
+    padding: 0.5rem 0;
+  }
+  .table-stack td {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    text-align: left;
+  }
+  /* Empty alt text: the visible column name is decoration, screen readers already get the header. */
+  .table-stack td::before {
+    content: attr(data-label) / "";
+    color: var(--color-ink-muted);
+    font-weight: 500;
+  }
+  .table-stack td:first-child {
+    font-weight: 600;
+  }
+}

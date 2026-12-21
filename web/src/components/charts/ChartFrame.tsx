@@ -47,7 +47,7 @@ export function ChartFrame({
             {actions}
             <Button variant="ghost" size="sm" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
               <Icon aria-hidden className="size-3.5" />
-              {showTable ? "Ver gráfico" : "Ver tabla"}
+              <span className="max-sm:sr-only">{showTable ? "Ver gráfico" : "Ver tabla"}</span>
             </Button>
           </>
         )
