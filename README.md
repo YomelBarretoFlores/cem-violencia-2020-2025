@@ -36,3 +36,7 @@ pnpm test:e2e       # Playwright + axe on the built site (pnpm exec playwright i
 pnpm lint
 pnpm build:geo <path to ne_10m_admin_1_states_provinces.geojson>   # regenerate the map geometry
 ```
+
+## Deploy
+
+The site is static and deployed on Vercel from the GitHub repository: every push to `main` builds `web/` (root directory `web`, Node 24, `pnpm build`) and publishes it to https://cem-violencia-2020-2025.vercel.app. Other branches get preview deployments. The build runs `astro check`, so an invalid artifact or type error stops the deploy.
