@@ -27,13 +27,13 @@ const kpi = (page: Page, label: string) =>
 test("defaults to the latest year for the whole country", async ({ page }) => {
   await open(page, "/");
   if (await filtersButton(page).isVisible()) await expect(filtersButton(page)).toHaveAccessibleName("Filtros");
-  else await expect(page.getByRole("combobox", { name: "¿Qué año?" })).toHaveAttribute("data-value", "2025");
+  else await expect(page.getByRole("combobox", { name: "Año de atención" })).toHaveAttribute("data-value", "2025");
   await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
 });
 
 test("a filter changes the figures and the shareable URL", async ({ page }) => {
   await open(page, "/");
-  await chooseFilter(page, "¿Dónde?", "Cusco");
+  await chooseFilter(page, "Departamento", "Cusco");
   await expect(page).toHaveURL(/departamento=Cusco/);
   // Cross-checked against data/processed/clean.parquet.
   await expect(kpi(page, "Casos atendidos")).toContainText("9,190");
@@ -48,7 +48,7 @@ test("restores the selection from the URL", async ({ page }) => {
   await open(page, "/?anio=2021&tipo=Sexual");
   await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText("Violencia sexual");
   if (!(await filtersButton(page).isVisible()))
-    await expect(page.getByRole("combobox", { name: "¿Qué tipo de violencia?" })).toHaveAttribute("data-value", "Sexual");
+    await expect(page.getByRole("combobox", { name: "Tipo de violencia" })).toHaveAttribute("data-value", "Sexual");
   await expect(kpi(page, "Casos atendidos")).toContainText("ene–mar y jul–dic");
 });
 

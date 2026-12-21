@@ -43,7 +43,7 @@ describe("mobile filter drawer", () => {
     const dialog = openDrawer();
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(document.body.style.overflow).toBe("hidden");
-    expect(within(dialog).getByRole("combobox", { name: "¿Qué año?" })).toHaveFocus();
+    expect(within(dialog).getByRole("combobox", { name: "Año de atención" })).toHaveFocus();
   });
 
   it("closes with Escape, gives the scroll back and returns focus to the button", () => {
@@ -72,7 +72,7 @@ describe("mobile filter drawer", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const dialog = openDrawer();
-    choose(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
+    choose(within(dialog).getByRole("combobox", { name: "Departamento" }), "Cusco");
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ department: "Cusco" }));
@@ -83,7 +83,7 @@ describe("mobile filter drawer", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const dialog = openDrawer();
-    choose(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
+    choose(within(dialog).getByRole("combobox", { name: "Departamento" }), "Cusco");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe("mobile filter drawer", () => {
   it("Restablecer puts the draft back to the default", () => {
     render(<Harness />);
     const dialog = openDrawer();
-    const where = within(dialog).getByRole("combobox", { name: "¿Dónde?" });
+    const where = within(dialog).getByRole("combobox", { name: "Departamento" });
     choose(where, "Cusco");
     fireEvent.click(within(dialog).getByRole("button", { name: "Restablecer" }));
     expect(where).toHaveAttribute("data-value", "");
@@ -102,8 +102,8 @@ describe("mobile filter drawer", () => {
     const button = screen.getByRole("button", { name: /^Filtros/ });
     expect(button).toHaveAccessibleName("Filtros");
     const dialog = openDrawer();
-    choose(within(dialog).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
-    choose(within(dialog).getByRole("combobox", { name: "¿Qué tipo de violencia?" }), "Física");
+    choose(within(dialog).getByRole("combobox", { name: "Departamento" }), "Cusco");
+    choose(within(dialog).getByRole("combobox", { name: "Tipo de violencia" }), "Física");
     fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
     expect(screen.getByRole("button", { name: "Filtros, 2 activos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Quitar Cusco" })).toBeInTheDocument();

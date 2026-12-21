@@ -20,7 +20,7 @@ function Harness({ onChange = () => {}, initial = "" }: { onChange?: (v: string)
     <>
       <Select
         id="dep"
-        label="¿Dónde?"
+        label="Departamento"
         value={value}
         options={options}
         onChange={(v) => {
@@ -33,7 +33,7 @@ function Harness({ onChange = () => {}, initial = "" }: { onChange?: (v: string)
   );
 }
 
-const combo = () => screen.getByRole("combobox", { name: "¿Dónde?" });
+const combo = () => screen.getByRole("combobox", { name: "Departamento" });
 
 describe("Select", () => {
   it("names the combobox from its label and shows the selected label", () => {
@@ -131,7 +131,7 @@ describe("Select", () => {
   });
 
   it("does not open when disabled", () => {
-    render(<Select id="x" label="¿Dónde?" value="" options={options} onChange={() => {}} disabled />);
+    render(<Select id="x" label="Departamento" value="" options={options} onChange={() => {}} disabled />);
     expect(combo()).toHaveAttribute("aria-disabled", "true");
     expect(combo()).toHaveAttribute("tabindex", "-1");
     fireEvent.click(combo());

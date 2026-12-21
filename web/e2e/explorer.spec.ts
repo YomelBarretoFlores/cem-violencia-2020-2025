@@ -29,7 +29,7 @@ test.describe("filters on a phone", () => {
     await page.keyboard.press("Enter");
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page)).toHaveAttribute("aria-modal", "true");
-    await expect(dialog(page).getByRole("combobox", { name: "¿Qué año?" })).toBeFocused();
+    await expect(dialog(page).getByRole("combobox", { name: "Año de atención" })).toBeFocused();
     expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
 
     // Tab never leaves the dialog.
@@ -50,7 +50,7 @@ test.describe("filters on a phone", () => {
     await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
 
     await filtersButton(page).click();
-    await choose(dialog(page).getByRole("combobox", { name: "¿Dónde?" }), "Cusco");
+    await choose(dialog(page).getByRole("combobox", { name: "Departamento" }), "Cusco");
     // Nothing changes until "Aplicar".
     await expect(page).not.toHaveURL(/departamento/);
     await dialog(page).getByRole("button", { name: "Aplicar" }).click();
@@ -105,9 +105,9 @@ test.describe("explorer panel", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, "/");
     await expect(filtersButton(page)).toBeHidden();
-    for (const question of ["¿Qué año?", "¿Dónde?", "¿Qué tipo de violencia?", "¿Qué nivel de riesgo?"])
+    for (const question of ["Año de atención", "Departamento", "Tipo de violencia", "Nivel de riesgo"])
       await expect(page.getByRole("combobox", { name: question })).toBeVisible();
-    await choose(page.getByRole("combobox", { name: "¿Qué nivel de riesgo?" }), "Severo");
+    await choose(page.getByRole("combobox", { name: "Nivel de riesgo" }), "Severo");
     await expect(page).toHaveURL(/riesgo=Severo/);
     await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText("Riesgo severo");
   });
