@@ -7,7 +7,7 @@ interface FindingHeadingProps {
   title: ReactNode;
   /** Short paragraph under the headline; wrap key numbers in <Emphasis>. */
   lead?: ReactNode;
-  as?: "h1" | "h2" | "h3";
+  as?: "h1" | "h2" | "h3" | "h4";
   /** "title" for sections and the page, "finding" for card headlines. */
   size?: "title" | "finding";
   id?: string;

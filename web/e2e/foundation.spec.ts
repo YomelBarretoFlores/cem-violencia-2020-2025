@@ -8,7 +8,8 @@ test("offers the helpline from every page", async ({ page }) => {
 
 test("has no detectable accessibility violations", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("region", { name: "Grupo de edad" })).toContainText("18 a 59 años");
+  // Wait for the lazily loaded breakdowns so axe sees the full panel.
+  await expect(page.locator("#explora")).toContainText("18 a 59 años");
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 });

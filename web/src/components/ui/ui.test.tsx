@@ -21,7 +21,7 @@ describe("Card", () => {
     );
     const region = screen.getByRole("region", { name: "Casos por mes" });
     expect(region).toHaveTextContent("Meses comunes");
-    expect(screen.getByRole("heading", { level: 2, name: "Casos por mes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Casos por mes" })).toBeInTheDocument();
   });
 });
 
@@ -41,5 +41,16 @@ describe("Chip", () => {
     render(<Chip label="Lima" onRemove={() => (removed = true)} />);
     screen.getByRole("button", { name: "Quitar Lima" }).click();
     expect(removed).toBe(true);
+  });
+});
+
+describe("Card heading level", () => {
+  it("can nest under a section heading", () => {
+    render(
+      <Card title="Dentro de un capítulo" headingLevel="h4">
+        x
+      </Card>,
+    );
+    expect(screen.getByRole("heading", { level: 4, name: "Dentro de un capítulo" })).toBeInTheDocument();
   });
 });

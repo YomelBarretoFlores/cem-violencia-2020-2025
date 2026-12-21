@@ -285,7 +285,7 @@ function people(data: StoryData, latest: number): Chapter {
   const topAge = age[0];
   const topBond = bond[0];
   if (!topAge || !topBond) throw new Error(`No breakdown for ${latest}`);
-  const headline = `El agresor ${bondClause(topBond.label)} en el ${formatPercent(topBond.share)} de los casos, y el ${formatPercent(topAge.share)} fue de personas de ${topAge.label}`;
+  const headline = `El agresor ${bondClause(topBond.label)} en el ${formatPercent(topBond.share)} de los casos, y el ${formatPercent(topAge.share)} de las mujeres atendidas tenía de ${topAge.label}`;
   return {
     id: "quienes",
     ...head(3, "Quiénes"),

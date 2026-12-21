@@ -56,13 +56,13 @@ describe("Delta", () => {
     render(<Delta change={0.034} reference="2024 (ene–dic)" />);
     const el = screen.getByTestId("delta");
     expect(el).toHaveTextContent(`${formatChange(0.034)} frente a 2024 (ene–dic)`);
-    expect(el).toHaveTextContent("Aumento de");
+    expect(el).toHaveTextContent("Sube");
     expect(el).toHaveAttribute("data-direction", "up");
   });
 
   it("describes a decrease", () => {
     render(<Delta change={-0.05} reference="2024" />);
-    expect(screen.getByTestId("delta")).toHaveTextContent("Descenso de");
+    expect(screen.getByTestId("delta")).toHaveTextContent("Baja");
     expect(screen.getByTestId("delta")).toHaveAttribute("data-direction", "down");
   });
 
@@ -70,8 +70,15 @@ describe("Delta", () => {
     render(<Delta change={-0.002} reference="2024 (ene–dic)" />);
     const el = screen.getByTestId("delta");
     expect(el).toHaveAttribute("data-direction", "flat");
-    expect(el).toHaveTextContent("Sin variación relevante");
+    expect(el).toHaveTextContent("Casi igual");
+    // No icon when flat: a dash next to a minus sign reads as a double negative.
+    expect(el.querySelector("svg")).toBeNull();
     expect(el).toHaveTextContent(`${formatChange(-0.002)} frente a 2024 (ene–dic)`);
+  });
+
+  it("shows the direction word on screen, not only to screen readers", () => {
+    render(<Delta change={0.05} reference="2024" />);
+    expect(screen.getByText("Sube")).not.toHaveClass("sr-only");
   });
 
   it("never uses alarm colors, whatever the sign", () => {
@@ -209,6 +216,6 @@ describe("Card finding style", () => {
       </Card>,
     );
     expect(screen.getByRole("region", { name: "Hallazgo" })).toHaveTextContent("Dónde");
-    expect(screen.getByRole("heading", { level: 2, name: "Hallazgo" })).toHaveClass("font-serif");
+    expect(screen.getByRole("heading", { level: 3, name: "Hallazgo" })).toHaveClass("font-serif");
   });
 });

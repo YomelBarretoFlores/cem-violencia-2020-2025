@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { formatChange } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -16,8 +16,9 @@ const FLAT = 0.01;
 // Meaning is carried by icon and words, never by green/red: an increase in service data is not "good" or "bad".
 export function Delta({ change, reference, className }: DeltaProps) {
   const direction = Math.abs(change) < FLAT ? "flat" : change > 0 ? "up" : "down";
-  const Icon = { up: ArrowUpRight, down: ArrowDownRight, flat: Minus }[direction];
-  const words = { up: "Aumento de", down: "Descenso de", flat: "Sin variación relevante:" }[direction];
+  // No icon when flat: a dash next to a minus sign reads as a double negative.
+  const Icon = { up: ArrowUpRight, down: ArrowDownRight, flat: null }[direction];
+  const word = { up: "Sube", down: "Baja", flat: "Casi igual" }[direction];
   return (
     <span
       data-testid="delta"
@@ -28,10 +29,9 @@ export function Delta({ change, reference, className }: DeltaProps) {
         className,
       )}
     >
-      <Icon aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={2} />
+      {Icon && <Icon aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={2} />}
       <span>
-        <span className="sr-only">{words} </span>
-        {formatChange(change)} frente a {reference}
+        <span>{word}</span>: {formatChange(change)} frente a {reference}
       </span>
     </span>
   );

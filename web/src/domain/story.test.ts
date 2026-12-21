@@ -198,3 +198,11 @@ describe("chapter 5: forms", () => {
     expect(story.chapters[4]?.body.join(" ")).toContain("más de una forma");
   });
 });
+
+describe("chapter 3 wording", () => {
+  it("attributes the age group to the women attended, not to the aggressor", () => {
+    const people = story.chapters.find((c) => c.id === "quienes");
+    expect(people?.headline).toMatch(/de las mujeres atendidas tenía/);
+    expect(people?.headline).not.toMatch(/personas de/);
+  });
+});

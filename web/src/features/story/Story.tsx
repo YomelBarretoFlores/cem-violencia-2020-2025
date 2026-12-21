@@ -29,6 +29,7 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
       {/* Each chart stays in view while its chapter's text scrolls past; the next chapter's chart replaces it. */}
       <div className="min-w-0 self-start [@media(min-width:1024px)_and_(min-height:760px)]:sticky [@media(min-width:1024px)_and_(min-height:760px)]:top-6">
         <ChartFrame
+          headingLevel="h4"
           title={chapter.chartLabel}
           table={
             <DataTable caption={chapter.table.caption} columns={chapter.table.columns} rows={chapter.table.rows} />

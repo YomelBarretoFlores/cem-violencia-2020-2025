@@ -12,11 +12,14 @@ interface CardProps {
   description?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  /** Cards sit under page section headings (h2), so they default to h3. */
+  headingLevel?: "h2" | "h3" | "h4";
   className?: string;
   children: ReactNode;
 }
 
-export function Card({ title, kicker, finding, description, actions, footer, className, children }: CardProps) {
+export function Card({ title, kicker, finding, description, actions, footer, headingLevel = "h3", className, children }: CardProps) {
+  const Heading = headingLevel;
   const titleId = useId();
   return (
     <section
@@ -26,13 +29,13 @@ export function Card({ title, kicker, finding, description, actions, footer, cla
       <header className="flex items-start justify-between gap-3 px-4 pt-3.5">
         <div className="min-w-0">
           {finding ? (
-            <FindingHeading as="h2" size="finding" id={titleId} kicker={kicker} title={title} />
+            <FindingHeading as={headingLevel} size="finding" id={titleId} kicker={kicker} title={title} />
           ) : (
             <>
               {kicker && <Kicker>{kicker}</Kicker>}
-              <h2 id={titleId} className="text-body leading-5 font-semibold text-ink">
+              <Heading id={titleId} className="text-body leading-5 font-semibold text-ink">
                 {title}
-              </h2>
+              </Heading>
             </>
           )}
           {description && <p className="mt-0.5 text-caption text-ink-subtle">{description}</p>}

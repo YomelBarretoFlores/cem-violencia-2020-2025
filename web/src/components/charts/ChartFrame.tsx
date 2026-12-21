@@ -15,12 +15,14 @@ interface ChartFrameProps {
   minHeight?: number;
   description?: ReactNode;
   table: ReactNode;
+  headingLevel?: "h2" | "h3" | "h4";
   actions?: ReactNode;
   children: ReactNode;
 }
 
 export function ChartFrame({
   title,
+  headingLevel,
   kicker,
   finding,
   loading,
@@ -35,6 +37,7 @@ export function ChartFrame({
   return (
     <Card
       title={title}
+      headingLevel={headingLevel}
       kicker={kicker}
       finding={finding}
       description={description}
