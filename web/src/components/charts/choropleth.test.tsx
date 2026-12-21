@@ -5,6 +5,7 @@ import { loadDepartmentShapes } from "@/data/geo";
 import { MAP_SEQUENTIAL } from "@/styles/palette";
 import { BarList } from "./BarList";
 import { Choropleth } from "./Choropleth";
+import { LineChart } from "./LineChart";
 
 afterEach(cleanup);
 
@@ -116,5 +117,21 @@ describe("BarList selection", () => {
     expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
     fireEvent.click(screen.getByRole("button", { name: /Cusco/ }));
     expect(onSelect).toHaveBeenCalledWith("Cusco");
+  });
+});
+
+describe("LineChart y axis", () => {
+  it("leaves room for the widest tick label", () => {
+    const { container } = render(
+      <LineChart
+        ariaLabel="Casos"
+        series={[{ id: "a", label: "A", color: "#1c665d", points: [{ x: new Date(Date.UTC(2020, 0, 1)), y: 19500 }, { x: new Date(Date.UTC(2020, 1, 1)), y: 100 }] }]}
+        formatX={(d) => String(d.getUTCMonth())}
+        formatY={(v) => new Intl.NumberFormat("es-PE").format(v)}
+      />,
+    );
+    const plot = container.querySelector("svg > g[transform]");
+    const left = Number(/translate\(([\d.]+)/.exec(plot?.getAttribute("transform") ?? "")?.[1]);
+    expect(left).toBeGreaterThanOrEqual("20,000".length * 7 + 8);
   });
 });

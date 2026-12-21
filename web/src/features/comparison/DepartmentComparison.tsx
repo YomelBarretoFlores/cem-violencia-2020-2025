@@ -131,6 +131,7 @@ export function DepartmentComparison({ cubeBase, population, published, domain, 
               }))}
               formatX={(x) => String(x.getFullYear())}
               formatY={formatRate}
+              formatTick={formatInteger}
             />
           </ChartFrame>
         </div>

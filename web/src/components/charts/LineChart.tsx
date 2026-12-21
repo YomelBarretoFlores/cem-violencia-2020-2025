@@ -18,22 +18,30 @@ interface LineChartProps {
   height?: number;
   formatX: (x: Date) => string;
   formatY: (y: number) => string;
+  /** Axis tick labels; defaults to formatY. */
+  formatTick?: (y: number) => string;
   ariaLabel: string;
   highlightX?: { from: Date; to: Date };
 }
 
-const M = { top: 8, bottom: 22, left: 40 };
+const M = { top: 8, bottom: 22 };
+// Approximate glyph width of the 11px tick font, used to fit the y axis labels.
+const TICK_CHAR_PX = 7;
 const LABEL_MAX = 14;
 
-export function LineChart({ series, height = 220, formatX, formatY, ariaLabel, highlightX }: LineChartProps) {
+export function LineChart({ series, height = 220, formatX, formatY, formatTick = formatY, ariaLabel, highlightX }: LineChartProps) {
   const ref = useRef<HTMLElement>(null);
   const width = useElementWidth(ref);
   const [active, setActive] = useState<number | null>(null);
 
   const endLabels = series.length <= 4 && width >= 480;
   const right = endLabels ? 96 : 12;
-  const innerW = Math.max(40, width - M.left - right);
   const innerH = height - M.top - M.bottom;
+  const yMax = max(series.flatMap((s) => s.points.map((p) => p.y ?? 0))) || 1;
+  const y = scaleLinear().domain([0, yMax]).nice(4).range([innerH, 0]);
+  const yTicks = y.ticks(4);
+  const left = Math.ceil(Math.max(...yTicks.map((t) => formatTick(t).length)) * TICK_CHAR_PX) + 12;
+  const innerW = Math.max(40, width - left - right);
 
   const xs = useMemo(
     () => [...new Set(series.flatMap((s) => s.points.map((p) => p.x.getTime())))].sort((a, b) => a - b),
@@ -43,9 +51,6 @@ export function LineChart({ series, height = 220, formatX, formatY, ariaLabel, h
   const x = scaleTime()
     .domain([new Date(x0 ?? 0), new Date(x1 ?? 1)])
     .range([0, innerW]);
-  const yMax = max(series.flatMap((s) => s.points.map((p) => p.y ?? 0))) || 1;
-  const y = scaleLinear().domain([0, yMax]).nice(4).range([innerH, 0]);
-  const yTicks = y.ticks(4);
 
   const xTicks = useMemo(() => {
     if (x0 === undefined || x1 === undefined) return [];
@@ -84,7 +89,7 @@ export function LineChart({ series, height = 220, formatX, formatY, ariaLabel, h
 
   function onPointerMove(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
-    const t = x.invert(e.clientX - box.left - M.left).getTime();
+    const t = x.invert(e.clientX - box.left - left).getTime();
     let best = 0;
     xs.forEach((v, i) => {
       if (Math.abs(v - t) < Math.abs((xs[best] ?? v) - t)) best = i;
@@ -105,7 +110,7 @@ export function LineChart({ series, height = 220, formatX, formatY, ariaLabel, h
       return acc;
     }, []);
 
-  const tipLeft = activeTime === null ? 0 : M.left + x(new Date(activeTime));
+  const tipLeft = activeTime === null ? 0 : left + x(new Date(activeTime));
   const flip = tipLeft > width / 2;
 
   return (
@@ -125,7 +130,7 @@ export function LineChart({ series, height = 220, formatX, formatY, ariaLabel, h
           onPointerLeave={() => setActive(null)}
           onBlur={() => setActive(null)}
         >
-          <g transform={`translate(${M.left},${M.top})`}>
+          <g transform={`translate(${left},${M.top})`}>
             {highlightX && (
               <rect
                 x={x(highlightX.from)}
@@ -139,7 +144,7 @@ export function LineChart({ series, height = 220, formatX, formatY, ariaLabel, h
               <g key={t} transform={`translate(0,${y(t)})`}>
                 <line x2={innerW} stroke={GRID} />
                 <text x={-6} dy="0.32em" textAnchor="end" fontSize={11} fill={AXIS_TEXT}>
-                  {formatY(t)}
+                  {formatTick(t)}
                 </text>
               </g>
             ))}
