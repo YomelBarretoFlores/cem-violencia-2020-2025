@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import { MapPin, Trophy, Users } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { BarList, ChartFrame, Choropleth, DataTable } from "@/components/charts";
 import { Card } from "@/components/ui/Card";
+import { FeatureCard } from "@/components/ui/FeatureCard";
 import { loadDepartmentRates } from "@/data/artifacts";
 import { loadDepartmentShapes } from "@/data/geo";
 import type { Selection } from "@/domain";
@@ -28,22 +29,21 @@ function DepartmentPanel({ view }: { view: MapView }) {
   const { profile } = view;
   if (!profile) {
     return (
-      <p className="text-sm leading-6 text-ink-muted">
-        Toca un departamento en el mapa o en la lista para ver su información y filtrar el resto del tablero.
-      </p>
+      <Card title="Información por departamento">
+        <p className="text-body text-ink-muted">
+          Toca un departamento en el mapa o en la lista para ver su información y filtrar el resto del tablero.
+        </p>
+      </Card>
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm leading-6 text-ink" aria-live="polite">
+    <FeatureCard kicker="Departamento seleccionado" title={profile.department} fact={`Puesto ${profile.rank} de ${profile.total}`}>
+      <p className="text-body leading-6 text-ink" aria-live="polite">
         {profileSentence(profile)}
       </p>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
         <Stat icon={MapPin} label="Casos por 100,000 mujeres">
           {formatRate(profile.rate)}
-        </Stat>
-        <Stat icon={Trophy} label="Puesto por tasa">
-          {`${profile.rank} de ${profile.total}`}
         </Stat>
         <Stat icon={Users} label="Casos atendidos">
           {formatInteger(profile.cases)}
@@ -62,7 +62,7 @@ function DepartmentPanel({ view }: { view: MapView }) {
           </Stat>
         )}
       </dl>
-    </div>
+    </FeatureCard>
   );
 }
 
@@ -109,26 +109,29 @@ export function MapSection({
           />
         </ChartFrame>
       </div>
-      <div className="md:col-span-12 lg:col-span-5 [&>section]:h-full">
+      <div className="flex flex-col gap-3 md:col-span-12 lg:col-span-5 [&>section]:shrink-0">
+        <DepartmentPanel view={view} />
         <Card
-          title={selection.department ?? "Información por departamento"}
+          title="Departamentos por tasa"
           description={`Año ${view.year}. Ordenados por tasa, con los casos debajo.`}
           footer="Son casos atendidos por los CEM: no miden cuántas mujeres viven violencia."
+          className="min-h-0 flex-1"
         >
-          <div className="flex flex-col gap-4">
-            <DepartmentPanel view={view} />
-            <div className="max-h-96 overflow-y-auto pr-1">
-              <BarList
-                ariaLabel="Departamentos ordenados por tasa"
-                items={view.rows.map((r) => ({
-                  label: r.department,
-                  value: r.rate,
-                  note: `${formatInteger(r.cases)} casos`,
-                }))}
-                formatValue={formatRate}
-                highlight={selection.department}
-                onSelect={toggle}
-              />
+          {/* On desktop the list fills the column beside the map and scrolls inside it. */}
+          <div className="max-h-96 overflow-y-auto pr-1 lg:relative lg:max-h-none lg:min-h-80 lg:h-full">
+            <div className="lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1">
+            <BarList
+              ariaLabel="Departamentos ordenados por tasa"
+              items={view.rows.map((r) => ({
+                label: r.department,
+                value: r.rate,
+                note: `${formatInteger(r.cases)} casos`,
+              }))}
+              formatValue={formatRate}
+              accent={selection.department ? "highlight" : "first"}
+              highlight={selection.department}
+              onSelect={toggle}
+            />
             </div>
           </div>
         </Card>

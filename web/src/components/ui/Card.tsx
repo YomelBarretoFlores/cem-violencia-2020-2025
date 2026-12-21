@@ -1,8 +1,14 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { FindingHeading } from "./FindingHeading";
+import { Kicker } from "./Kicker";
 
 interface CardProps {
   title: string;
+  /** Small label above the title. */
+  kicker?: string;
+  /** Style the title as a serif finding headline instead of a plain label. */
+  finding?: boolean;
   description?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
@@ -10,7 +16,7 @@ interface CardProps {
   children: ReactNode;
 }
 
-export function Card({ title, description, actions, footer, className, children }: CardProps) {
+export function Card({ title, kicker, finding, description, actions, footer, className, children }: CardProps) {
   const titleId = useId();
   return (
     <section
@@ -19,10 +25,17 @@ export function Card({ title, description, actions, footer, className, children 
     >
       <header className="flex items-start justify-between gap-3 px-4 pt-3.5">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-sm font-semibold leading-5 text-ink">
-            {title}
-          </h2>
-          {description && <p className="mt-0.5 text-xs leading-4 text-ink-subtle">{description}</p>}
+          {finding ? (
+            <FindingHeading as="h2" size="finding" id={titleId} kicker={kicker} title={title} />
+          ) : (
+            <>
+              {kicker && <Kicker>{kicker}</Kicker>}
+              <h2 id={titleId} className="text-body leading-5 font-semibold text-ink">
+                {title}
+              </h2>
+            </>
+          )}
+          {description && <p className="mt-0.5 text-caption text-ink-subtle">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </header>

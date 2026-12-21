@@ -1,6 +1,9 @@
-import { ACCENT } from "./theme";
+import { useState } from "react";
+import { ACCENT, MUTED } from "./theme";
 
 const ACCENT_STRONG = "#0d4741";
+// Room kept at the end of the track for the printed value.
+const VALUE_GUTTER = "4.5rem";
 
 interface BarListProps {
   items: { label: string; value: number; note?: string }[];
@@ -9,52 +12,83 @@ interface BarListProps {
   maxItems?: number;
   highlight?: string | null;
   onSelect?: (label: string) => void;
+  /**
+   * Which bar gets the accent; the rest are muted. Omit for the legacy look (all accent).
+   * "first": the largest. "highlight": the `highlight` label. "none": all muted.
+   */
+  accent?: "first" | "highlight" | "none";
+  /** Show only the top N with a "Ver todas (N)" toggle. */
+  limit?: number;
 }
 
-export function BarList({ items, formatValue, ariaLabel, maxItems, highlight, onSelect }: BarListProps) {
+function barColor(accent: BarListProps["accent"], isFirst: boolean, isHighlighted: boolean) {
+  if (accent === undefined) return isHighlighted ? ACCENT_STRONG : ACCENT;
+  const focal = accent === "first" ? isFirst : accent === "highlight" ? isHighlighted : false;
+  return focal ? ACCENT : MUTED;
+}
+
+export function BarList({ items, formatValue, ariaLabel, maxItems, highlight, onSelect, accent, limit }: BarListProps) {
+  const [expanded, setExpanded] = useState(false);
   const sorted = [...items].sort((a, b) => b.value - a.value).slice(0, maxItems);
   const max = sorted[0]?.value || 1;
+  const collapsible = limit !== undefined && sorted.length > limit;
+  let visible = collapsible && !expanded ? sorted.slice(0, limit) : sorted;
+  // A selected row never disappears behind the toggle.
+  const hidden = highlight ? sorted.find((i) => i.label === highlight) : undefined;
+  if (collapsible && !expanded && hidden && !visible.includes(hidden)) visible = [...visible, hidden];
+
   return (
-    <ul aria-label={ariaLabel} className="flex flex-col gap-2">
-      {sorted.map((item) => {
-        const isHighlighted = item.label === highlight;
-        const content = (
-          <>
-            <div className="flex items-baseline justify-between gap-3 text-xs">
-              <span className={`min-w-0 break-words text-ink ${isHighlighted ? "font-semibold" : ""}`} title={item.label}>
+    <div className="flex flex-col gap-2">
+      <ul aria-label={ariaLabel} className="flex flex-col gap-2">
+        {visible.map((item) => {
+          const isHighlighted = item.label === highlight;
+          const content = (
+            <>
+              <span className={`block min-w-0 break-words text-caption text-ink ${isHighlighted ? "font-semibold" : ""}`} title={item.label}>
                 {item.label}
               </span>
-              <span className="shrink-0 font-medium tabular-nums text-ink">{formatValue(item.value)}</span>
-            </div>
-            <div className="mt-1 h-2 rounded-r bg-page" aria-hidden>
-              <div
-                className="h-full rounded-r"
-                style={{
-                  width: `${Math.max(0, (item.value / max) * 100)}%`,
-                  backgroundColor: isHighlighted ? ACCENT_STRONG : ACCENT,
-                }}
-              />
-            </div>
-            {item.note && <p className="mt-0.5 text-xs text-ink-subtle">{item.note}</p>}
-          </>
-        );
-        return (
-          <li key={item.label} data-label={item.label} className="min-w-0">
-            {onSelect ? (
-              <button
-                type="button"
-                aria-pressed={isHighlighted}
-                onClick={() => onSelect(item.label)}
-                className="block w-full cursor-pointer rounded px-1 py-0.5 text-left hover:bg-page aria-pressed:bg-accent-soft"
-              >
-                {content}
-              </button>
-            ) : (
-              content
-            )}
-          </li>
-        );
-      })}
-    </ul>
+              <div className="mt-1 flex items-center gap-2">
+                <div
+                  data-bar
+                  className="h-2 shrink-0 rounded-r"
+                  style={{
+                    width: `calc((100% - ${VALUE_GUTTER}) * ${Math.max(0, item.value / max)})`,
+                    backgroundColor: barColor(accent, item === sorted[0], isHighlighted),
+                  }}
+                />
+                <span className="text-caption font-medium whitespace-nowrap text-ink tabular-nums">{formatValue(item.value)}</span>
+              </div>
+              {item.note && <p className="mt-0.5 text-caption text-ink-subtle">{item.note}</p>}
+            </>
+          );
+          return (
+            <li key={item.label} data-label={item.label} className="min-w-0">
+              {onSelect ? (
+                <button
+                  type="button"
+                  aria-pressed={isHighlighted}
+                  onClick={() => onSelect(item.label)}
+                  className="block w-full cursor-pointer rounded px-1 py-0.5 text-left hover:bg-page aria-pressed:bg-accent-soft"
+                >
+                  {content}
+                </button>
+              ) : (
+                content
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {collapsible && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+          className="self-start rounded px-1 text-caption font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
+        >
+          {expanded ? "Ver menos" : `Ver todas (${sorted.length})`}
+        </button>
+      )}
+    </div>
   );
 }

@@ -14,6 +14,8 @@ import {
   topValue,
   type Selection,
 } from "@/domain";
+// Own module path: the domain barrel is owned by another change.
+import { departmentRates, mapYear } from "@/domain/map";
 
 export interface DashboardData {
   cubeBase: Cube;
@@ -55,6 +57,11 @@ export function buildDashboardView({ cubeBase, population, manifest }: Dashboard
 
   const severe = severeShare(cubeBase, selection);
 
+  // Same scope as the map: it ignores the department filter and falls back to the latest year.
+  const topYear = mapYear(selection, years);
+  const topRow = departmentRates(cubeBase, population, selection, topYear).sort((a, b) => b.rate - a.rate)[0];
+  const topDepartment = topRow ? { department: topRow.department, rate: topRow.rate, year: topYear } : null;
+
   // Composition keeps the type and risk filters so it always matches the cases shown above.
   const filters = selectionFilters(selection);
   const typeByRisk = (cubeBase.values.violence_type ?? []).map((type) => {
@@ -73,6 +80,7 @@ export function buildDashboardView({ cubeBase, population, manifest }: Dashboard
     rate,
     comparison,
     severeShare: severe,
+    topDepartment,
     topViolenceType,
     trend: monthlySeries(cubeBase, selection, manifest.months_by_year),
     typeByRisk,

@@ -3,6 +3,9 @@ import "@/styles/global.css";
 import SiteFooter from "@/components/site/SiteFooter.astro";
 import SiteHeader from "@/components/site/SiteHeader.astro";
 import { SITE } from "@/config/site";
+// Latin subsets only: they cover Spanish text and the figures above the fold; other subsets load on demand.
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import serifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 
 interface Props {
   title?: string;
@@ -19,6 +22,8 @@ const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" href={interLatin} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={serifLatin} crossorigin />
     <title>{pageTitle}</title>
   </head>
   <body class="min-h-dvh">

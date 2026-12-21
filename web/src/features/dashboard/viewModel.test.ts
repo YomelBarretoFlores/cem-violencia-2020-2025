@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadCubeBase, loadDepartmentRates, loadManifest, loadPopulation } from "@/data/artifacts";
 import { selectionDomain, type Selection } from "@/domain";
+import { departmentRates } from "@/domain/map";
 import { buildDashboardView, scopeLabel } from "./viewModel";
 
 const data = { cubeBase: loadCubeBase(), population: loadPopulation(), manifest: loadManifest() };
@@ -53,5 +54,25 @@ describe("buildDashboardView", () => {
 
   it("omits the most frequent type when a type is already filtered", () => {
     expect(buildDashboardView(data, { ...all, violenceType: "Sexual" }).topViolenceType).toBeNull();
+  });
+});
+
+describe("topDepartment", () => {
+  const expected = (selection: Selection, year: number) =>
+    departmentRates(data.cubeBase, data.population, selection, year).sort((a, b) => b.rate - a.rate)[0];
+
+  it("is the department with the highest rate of the latest year when no year is chosen", () => {
+    const top = buildDashboardView(data, all).topDepartment;
+    const best = expected(all, 2025);
+    expect(top).toEqual({ department: best?.department, rate: best?.rate, year: 2025 });
+  });
+
+  it("follows the selected year and the type filter, and ignores the department filter", () => {
+    const selection: Selection = { ...all, year: 2022, violenceType: "Física" };
+    const best = expected(selection, 2022);
+    expect(buildDashboardView(data, selection).topDepartment?.department).toBe(best?.department);
+    expect(buildDashboardView(data, { ...selection, department: "Cusco" }).topDepartment).toEqual(
+      buildDashboardView(data, selection).topDepartment,
+    );
   });
 });

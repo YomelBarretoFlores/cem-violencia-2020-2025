@@ -31,7 +31,7 @@ test("a filter changes the figures and the shareable URL", async ({ page }) => {
 test("restores the selection from the URL", async ({ page }) => {
   await open(page, "/?anio=2021&tipo=Sexual");
   await expect(page.getByLabel("Tipo de violencia", { exact: true })).toHaveValue("Sexual");
-  await expect(kpi(page, "Variación anual")).toContainText("ene–mar y jul–dic");
+  await expect(kpi(page, "Casos atendidos")).toContainText("ene–mar y jul–dic");
 });
 
 test("without a year the rate and comparison ask for one", async ({ page }) => {

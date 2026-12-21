@@ -4,6 +4,9 @@ export const AXIS_TEXT = "#6b645b";
 export const INK = "#1f1c18";
 export const ACCENT = "#1c665d";
 export const BAND = "#e7efed";
+// Muted mark for non-focal bars/columns (the validated "risk low" tone), and the neutral band fill.
+export const MUTED = "#b3aa9e";
+export const NEUTRAL_BAND = "#efece6";
 
 const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const luminance = (hex: string) => {

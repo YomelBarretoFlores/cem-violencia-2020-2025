@@ -2,33 +2,55 @@ import { useState, type ReactNode } from "react";
 import { ChartLine, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 interface ChartFrameProps {
   title: string;
+  /** Small label above the title. */
+  kicker?: string;
+  /** Style the title as a serif finding headline. */
+  finding?: boolean;
+  /** Show a placeholder of `minHeight` px instead of the chart. */
+  loading?: boolean;
+  minHeight?: number;
   description?: ReactNode;
   table: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }
 
-export function ChartFrame({ title, description, table, actions, children }: ChartFrameProps) {
+export function ChartFrame({
+  title,
+  kicker,
+  finding,
+  loading,
+  minHeight = 220,
+  description,
+  table,
+  actions,
+  children,
+}: ChartFrameProps) {
   const [showTable, setShowTable] = useState(false);
   const Icon = showTable ? ChartLine : Table2;
   return (
     <Card
       title={title}
+      kicker={kicker}
+      finding={finding}
       description={description}
       actions={
-        <>
-          {actions}
-          <Button variant="ghost" size="sm" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
-            <Icon aria-hidden className="size-3.5" />
-            {showTable ? "Ver gráfico" : "Ver tabla"}
-          </Button>
-        </>
+        loading ? undefined : (
+          <>
+            {actions}
+            <Button variant="ghost" size="sm" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
+              <Icon aria-hidden className="size-3.5" />
+              {showTable ? "Ver gráfico" : "Ver tabla"}
+            </Button>
+          </>
+        )
       }
     >
-      {showTable ? table : children}
+      {loading ? <Skeleton minHeight={minHeight} label={`Cargando ${title}`} /> : showTable ? table : children}
     </Card>
   );
 }

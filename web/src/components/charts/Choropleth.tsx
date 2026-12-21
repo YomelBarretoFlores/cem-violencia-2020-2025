@@ -17,7 +17,8 @@ interface ChoroplethProps {
   ariaLabel: string;
 }
 
-const PAD = 4;
+// Padding keeps the 2px selected outline inside the viewBox.
+const PAD = 8;
 const MAX_HEIGHT = 640;
 // Shapes smaller than this (Callao) get a ring so a finger or cursor can still hit them.
 const SMALL_AREA_PX = 160;
@@ -42,6 +43,7 @@ export function Choropleth({
   const ref = useRef<HTMLElement>(null);
   const width = useElementWidth(ref);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [activeClass, setActiveClass] = useState<number | null>(null);
   const height = Math.min(Math.round(width * 1.2), MAX_HEIGHT);
 
   const drawn = useMemo(() => {
@@ -85,6 +87,7 @@ export function Choropleth({
           const value = values[name];
           const isSelected = name === selected;
           const isHovered = name === hovered;
+          const dimmed = activeClass !== null && (value === undefined || classOf(value, breaks) !== activeClass);
           return (
             <path
               key={name}
@@ -93,6 +96,8 @@ export function Choropleth({
               tabIndex={0}
               aria-label={`${name}: ${value === undefined ? "sin datos" : formatValue(value)} casos por 100,000 mujeres`}
               aria-pressed={isSelected}
+              data-dimmed={dimmed ? "true" : undefined}
+              opacity={dimmed ? 0.25 : 1}
               fill={value === undefined ? GRID : (colors[classOf(value, breaks)] ?? GRID)}
               stroke={isSelected || isHovered ? INK : "#fdfcfa"}
               strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 1}
@@ -133,11 +138,18 @@ export function Choropleth({
           ? "Elige un departamento para ver su información."
           : `${active}: ${formatValue(activeValue)} casos por 100,000 mujeres`}
       </p>
-      <ul aria-label="Leyenda del mapa" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
+      <ul aria-label="Leyenda del mapa" className="flex flex-wrap gap-x-1 gap-y-1 text-caption text-ink-muted">
         {Array.from({ length: classes }, (_, i) => (
-          <li key={i} className="flex items-center gap-1.5 tabular-nums">
-            <span aria-hidden className="inline-block size-3 shrink-0 rounded-sm" style={{ backgroundColor: colors[i] }} />
-            {formatInteger(breaks[i] as number)}–{formatInteger(breaks[i + 1] as number)}
+          <li key={i}>
+            <button
+              type="button"
+              aria-pressed={activeClass === i}
+              onClick={() => setActiveClass((c) => (c === i ? null : i))}
+              className="flex items-center gap-1.5 rounded px-1.5 py-1 tabular-nums outline-offset-2 hover:bg-page aria-pressed:bg-page aria-pressed:outline-2 aria-pressed:outline-ink"
+            >
+              <span aria-hidden className="inline-block size-3 shrink-0 rounded-sm" style={{ backgroundColor: colors[i] }} />
+              {formatInteger(breaks[i] as number)}–{formatInteger(breaks[i + 1] as number)}
+            </button>
           </li>
         ))}
       </ul>

@@ -1,13 +1,31 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4/wght.css";
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+
+  /* Type scale. Serif is reserved for h1, finding headlines and big numbers. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.25;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5;
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.35;
+  --text-finding: clamp(1.125rem, 1.04rem + 0.4vw, 1.375rem);
+  --text-finding--line-height: 1.25;
+  --text-title: clamp(1.5rem, 1.1rem + 1.7vw, 2.5rem);
+  --text-title--line-height: 1.15;
+  --text-display: clamp(1.75rem, 1.45rem + 1.3vw, 2.75rem);
+  --text-display--line-height: 1.1;
 
   --color-page: #f4f2ee;
   --color-surface: #fdfcfa;
   --color-line: #e4dfd6;
   --color-line-strong: #cbc4b8;
+  --color-muted-mark: #b3aa9e;
+  --color-band: #efece6;
   --color-ink: #1f1c18;
   --color-ink-muted: #5c554d;
   --color-ink-subtle: #6b645b;
@@ -31,6 +49,17 @@
   --color-seq-5: #0d4741;
 
   --radius-card: 0.5rem;
+}
+
+/* Big numbers shrink with the viewport (clamp) instead of wrapping. */
+@utility display-number {
+  font-family: var(--font-serif);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 @layer base {

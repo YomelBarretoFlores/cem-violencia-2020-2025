@@ -3,7 +3,7 @@ import { extent, max } from "d3-array";
 import { scaleLinear, scaleTime } from "d3-scale";
 import { line } from "d3-shape";
 import { Legend } from "./Legend";
-import { AXIS_TEXT, BAND, GRID } from "./theme";
+import { ACCENT, AXIS_TEXT, BAND, GRID, INK, NEUTRAL_BAND } from "./theme";
 import { useElementWidth } from "./useElementWidth";
 
 export interface LineSeries {
@@ -11,6 +11,21 @@ export interface LineSeries {
   label: string;
   color: string;
   points: { x: Date; y: number | null }[];
+}
+
+export interface LineAnnotation {
+  x: Date;
+  label: string;
+  /** Side of the rule the label sits on. Default "right". */
+  align?: "left" | "right";
+  /** Circled letter drawn instead of the label; pair with <AnnotationList />. */
+  marker?: string;
+}
+
+export interface LineBand {
+  from: Date;
+  to: Date;
+  label: string;
 }
 
 interface LineChartProps {
@@ -22,14 +37,34 @@ interface LineChartProps {
   formatTick?: (y: number) => string;
   ariaLabel: string;
   highlightX?: { from: Date; to: Date };
+  /** Vertical rules with a short label (max 2 lines) or a lettered marker. */
+  annotations?: LineAnnotation[];
+  /** Neutral shaded ranges with a label, e.g. months without records. */
+  bands?: LineBand[];
 }
 
 const M = { top: 8, bottom: 22 };
 // Approximate glyph width of the 11px tick font, used to fit the y axis labels.
 const TICK_CHAR_PX = 7;
 const LABEL_MAX = 14;
+const NOTE_CHAR_PX = 6;
+const NOTE_LINE_PX = 12;
+const MARKER_R = 8;
 
-export function LineChart({ series, height = 220, formatX, formatY, formatTick = formatY, ariaLabel, highlightX }: LineChartProps) {
+// Greedy wrap; whatever does not fit in two lines is cut with an ellipsis.
+function wrapLabel(text: string, maxChars: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && `${last} ${word}`.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  if (lines.length <= 2) return lines;
+  const second = lines.slice(1).join(" ");
+  return [lines[0] as string, `${second.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`];
+}
+
+export function LineChart({ series, height = 220, formatX, formatY, formatTick = formatY, ariaLabel, highlightX, annotations, bands }: LineChartProps) {
   const ref = useRef<HTMLElement>(null);
   const width = useElementWidth(ref);
   const [active, setActive] = useState<number | null>(null);
@@ -140,6 +175,27 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
                 fill={BAND}
               />
             )}
+            {bands?.map((band) => {
+              const x0b = Math.max(0, x(band.from));
+              const x1b = Math.min(innerW, x(band.to));
+              if (x1b <= x0b) return null;
+              const mid = (x0b + x1b) / 2;
+              const anchor = mid < 60 ? "start" : mid > innerW - 60 ? "end" : "middle";
+              const textX = anchor === "start" ? x0b : anchor === "end" ? x1b : mid;
+              const lines = wrapLabel(band.label, 16);
+              return (
+                <g key={`${band.from.getTime()}-${band.to.getTime()}`} data-band>
+                  <rect x={x0b} width={x1b - x0b} y={0} height={innerH} fill={NEUTRAL_BAND} />
+                  <text x={textX} y={innerH - 6 - (lines.length - 1) * NOTE_LINE_PX} textAnchor={anchor} fontSize={11} fill={AXIS_TEXT}>
+                    {lines.map((l, i) => (
+                      <tspan key={i} x={textX} dy={i === 0 ? 0 : NOTE_LINE_PX}>
+                        {l}
+                      </tspan>
+                    ))}
+                  </text>
+                </g>
+              );
+            })}
             {yTicks.map((t) => (
               <g key={t} transform={`translate(0,${y(t)})`}>
                 <line x2={innerW} stroke={GRID} />
@@ -171,6 +227,45 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
                 )}
               </g>
             ))}
+            {annotations?.map((a) => {
+              const ax = x(a.x);
+              if (ax < 0 || ax > innerW) return null;
+              const align = a.align ?? "right";
+              const room = align === "right" ? innerW - ax - 8 : ax - 8;
+              const lines = wrapLabel(a.label, Math.max(8, Math.min(24, Math.floor(room / NOTE_CHAR_PX))));
+              const textX = align === "right" ? ax + 5 : ax - 5;
+              return (
+                <g key={`${a.x.getTime()}-${a.label}`} data-annotation>
+                  <line x1={ax} x2={ax} y1={0} y2={innerH} stroke={AXIS_TEXT} strokeWidth={1} />
+                  {a.marker ? (
+                    <g>
+                      <title>{a.label}</title>
+                      <circle cx={ax} cy={MARKER_R + 1} r={MARKER_R} fill="#fdfcfa" stroke={ACCENT} strokeWidth={1.5} />
+                      <text x={ax} y={MARKER_R + 1} dy="0.35em" textAnchor="middle" fontSize={10} fontWeight={600} fill={INK}>
+                        {a.marker}
+                      </text>
+                    </g>
+                  ) : (
+                    <text
+                      x={textX}
+                      y={10}
+                      textAnchor={align === "right" ? "start" : "end"}
+                      fontSize={11}
+                      fill={AXIS_TEXT}
+                      stroke="#fdfcfa"
+                      strokeWidth={3}
+                      paintOrder="stroke"
+                    >
+                      {lines.map((l, i) => (
+                        <tspan key={i} x={textX} dy={i === 0 ? 0 : NOTE_LINE_PX}>
+                          {l}
+                        </tspan>
+                      ))}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
             {endLabels &&
               ends.map((e) => (
                 <text key={e.s.id} x={innerW + 6} y={e.y} dy="0.32em" fontSize={11} fill={AXIS_TEXT}>

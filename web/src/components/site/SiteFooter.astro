@@ -1,5 +1,9 @@
 ---
 import { HELPLINE } from "@/config/site";
+import { loadManifest } from "@/data/artifacts";
+import { formatPeriod } from "@/lib/format";
+
+const period = formatPeriod(loadManifest().months_by_year);
 ---
 
 <footer class="mt-8 border-t border-line">
@@ -22,6 +26,9 @@ import { HELPLINE } from "@/config/site";
         <a class="font-medium text-accent underline underline-offset-2" href="/metodologia/datos"
           >Metodología: cómo se obtuvieron las cifras</a
         >
+      </p>
+      <p class="mt-1" data-source-update>
+        <span class="font-medium text-ink">Fuente y actualización:</span> registros de los CEM con datos de {period}.
       </p>
     </div>
     <div>
