@@ -53,3 +53,10 @@ export function formatChange(change: number) {
   if (change > 0) return `+${text}`;
   return change < 0 ? `\u2212${text}` : text;
 }
+
+// A rate per 100,000 women restated as women per 1,000, which most readers picture more easily.
+export function formatPerThousand(ratePer100k: number) {
+  const perThousand = ratePer100k / 100;
+  if (perThousand > 0 && perThousand < 0.05) return "menos de 0.1 de cada 1,000 mujeres";
+  return `${rate.format(perThousand)} de cada 1,000 mujeres`;
+}

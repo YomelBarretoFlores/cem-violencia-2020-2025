@@ -135,3 +135,14 @@ describe("LineChart y axis", () => {
     expect(left).toBeGreaterThanOrEqual("20,000".length * 7 + 8);
   });
 });
+
+describe("Choropleth selection styling", () => {
+  it("outlines the selected department with the signal color, drawn last", () => {
+    const { map } = setup({ selected: names[3] as string });
+    const paths = [...map.querySelectorAll("path")];
+    const last = paths[paths.length - 1];
+    expect(last).toHaveAttribute("aria-pressed", "true");
+    expect(last).toHaveAttribute("stroke", "#b4532a");
+    expect(last).toHaveAttribute("stroke-width", "2");
+  });
+});

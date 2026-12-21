@@ -3,6 +3,10 @@ export const GRID = "#e4dfd6";
 export const AXIS_TEXT = "#6b645b";
 export const INK = "#1f1c18";
 export const ACCENT = "#1c665d";
+// Warm highlight for markers and the selected map area (4.99:1 on white).
+export const SIGNAL = "#b4532a";
+export const SURFACE = "#fdfcfa";
+export const TRACK = "#efece6";
 export const BAND = "#e7efed";
 // Muted mark for non-focal bars/columns (the validated "risk low" tone), and the neutral band fill.
 export const MUTED = "#b3aa9e";

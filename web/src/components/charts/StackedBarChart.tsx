@@ -46,12 +46,12 @@ export function StackedBarChart({ categories, keys, formatValue, ariaLabel, mode
               {total === 0 ? (
                 <span className="text-ink-subtle">Sin datos</span>
               ) : (
-                <div className="flex h-6 min-w-0 gap-0.5 overflow-hidden rounded bg-surface">
-                  {present.map((k, i) => {
+                <div className="flex h-6 min-w-0 gap-0.5 overflow-hidden rounded-full bg-[#efece6]">
+                  {present.map((k) => {
                     const v = cat.values[k.key] ?? 0;
                     const share = (v / total) * 100;
                     const w = (v / scaleBase) * 100;
-                                    const text = `${cat.label}, ${k.label}: ${formatValue(v)} (${pct(share)})`;
+                    const text = `${cat.label}, ${k.label}: ${formatValue(v)} (${pct(share)})`;
                     return (
                       <div
                         key={k.key}
@@ -65,15 +65,11 @@ export function StackedBarChart({ categories, keys, formatValue, ariaLabel, mode
                         onBlur={() => setActive("")}
                         onMouseEnter={() => setActive(text)}
                         onMouseLeave={() => setActive("")}
-                        className="flex shrink-0 items-center justify-center text-[11px] font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+                        className="chart-grow flex shrink-0 items-center justify-center rounded-full text-[11px] font-medium outline-offset-2 transition-[width] duration-500 ease-out focus-visible:outline-2 focus-visible:outline-accent"
                         style={{
                           width: `${w}%`,
                           backgroundColor: k.color,
                           color: textOn(k.color),
-                          borderTopLeftRadius: i === 0 ? 4 : 0,
-                          borderBottomLeftRadius: i === 0 ? 4 : 0,
-                          borderTopRightRadius: i === present.length - 1 ? 4 : 0,
-                          borderBottomRightRadius: i === present.length - 1 ? 4 : 0,
                         }}
                       >
                         {(w / 100) * trackPx >= MIN_LABEL_PX && <span aria-hidden>{pct(share)}</span>}

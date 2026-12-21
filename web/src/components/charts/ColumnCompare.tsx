@@ -45,7 +45,7 @@ export function ColumnCompare({
             <div className="flex w-full items-end justify-center" style={{ height }} aria-hidden>
               <div
                 data-column
-                className="w-full max-w-16 rounded-t"
+                className="chart-grow w-full max-w-16 rounded-full transition-[height,background-color] duration-500 ease-out"
                 style={{
                   height: `${Math.max(1, (item.value / max) * 100)}%`,
                   backgroundColor: item.label === focal ? ACCENT : MUTED,

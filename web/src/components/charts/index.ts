@@ -5,5 +5,6 @@ export { ColumnCompare } from "./ColumnCompare";
 export { DataTable } from "./DataTable";
 export { Legend } from "./Legend";
 export { LineChart, type LineAnnotation, type LineBand, type LineSeries } from "./LineChart";
+export { Sparkline } from "./Sparkline";
 export { StackedBarChart } from "./StackedBarChart";
 export { useElementWidth } from "./useElementWidth";

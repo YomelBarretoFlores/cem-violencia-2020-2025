@@ -4,9 +4,16 @@ import { describe, expect, it } from "vitest";
 import { cn } from "@/lib/cn";
 import { Card } from "./Card";
 import { Chip } from "./Chip";
+import { Users } from "lucide-react";
+import { AnimatedNumber } from "./AnimatedNumber";
 import { Stat } from "./Stat";
 
 describe("cn", () => {
+  it("keeps a type-scale size next to a text color", () => {
+    expect(cn("text-caption", "text-ink-muted")).toBe("text-caption text-ink-muted");
+    expect(cn("text-caption", "text-body")).toBe("text-body");
+  });
+
   it("merges conflicting Tailwind classes, last wins", () => {
     expect(cn("px-2 text-sm", false, "px-4")).toBe("text-sm px-4");
   });
@@ -52,5 +59,26 @@ describe("Card heading level", () => {
       </Card>,
     );
     expect(screen.getByRole("heading", { level: 4, name: "Dentro de un capítulo" })).toBeInTheDocument();
+  });
+});
+
+describe("AnimatedNumber", () => {
+  it("shows the final value on first render", () => {
+    render(<AnimatedNumber value={141808} format={(n) => Math.round(n).toLocaleString("en-US")} />);
+    expect(screen.getByText("141,808")).toBeInTheDocument();
+  });
+  it("settles on the new value after a change", async () => {
+    const format = (n: number) => String(Math.round(n));
+    const { rerender } = render(<AnimatedNumber value={10} format={format} />);
+    rerender(<AnimatedNumber value={90} format={format} />);
+    expect(await screen.findByText("90", {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+});
+
+describe("Stat with icon and chart", () => {
+  it("renders the chart slot and keeps the icon out of the accessible name", () => {
+    render(<Stat label="Casos con icono" value="12" icon={Users} chart={<svg data-testid="spark" />} />);
+    expect(screen.getByTestId("spark")).toBeInTheDocument();
+    expect(screen.getByText("Casos con icono").closest("dt")).toHaveTextContent(/^Casos con icono$/);
   });
 });

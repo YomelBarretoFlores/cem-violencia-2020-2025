@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatChange, formatInteger, formatMonthRange, formatPercent, formatPeriod, formatRate } from "./format";
+import { formatChange, formatInteger, formatMonthRange, formatPercent, formatPeriod, formatPerThousand, formatRate } from "./format";
 
 describe("formatInteger", () => {
   it("groups thousands as used in Peru", () => {
@@ -44,5 +44,15 @@ describe("formatPercent, formatRate and formatChange", () => {
     expect(formatChange(0.032)).toBe("+3.2%");
     expect(formatChange(-0.015)).toBe("\u22121.5%");
     expect(formatChange(0)).toBe("0.0%");
+  });
+});
+
+describe("formatPerThousand", () => {
+  it("restates a rate per 100,000 women as women per 1,000", () => {
+    expect(formatPerThousand(818.33)).toBe("8.2 de cada 1,000 mujeres");
+    expect(formatPerThousand(1613.3)).toBe("16.1 de cada 1,000 mujeres");
+  });
+  it("never says zero for a small positive rate", () => {
+    expect(formatPerThousand(4)).toBe("menos de 0.1 de cada 1,000 mujeres");
   });
 });

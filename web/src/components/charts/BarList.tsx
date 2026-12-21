@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { ACCENT, MUTED } from "./theme";
+import { ACCENT, MUTED, TRACK } from "./theme";
 
 const ACCENT_STRONG = "#0d4741";
-// Room kept at the end of the track for the printed value.
-const VALUE_GUTTER = "4.5rem";
 
 interface BarListProps {
   items: { label: string; value: number; note?: string }[];
@@ -48,15 +46,17 @@ export function BarList({ items, formatValue, ariaLabel, maxItems, highlight, on
                 {item.label}
               </span>
               <div className="mt-1 flex items-center gap-2">
-                <div
-                  data-bar
-                  className="h-2 shrink-0 rounded-r"
-                  style={{
-                    width: `calc((100% - ${VALUE_GUTTER}) * ${Math.max(0, item.value / max)})`,
-                    backgroundColor: barColor(accent, item === sorted[0], isHighlighted),
-                  }}
-                />
-                <span className="text-caption font-medium whitespace-nowrap text-ink tabular-nums">{formatValue(item.value)}</span>
+                <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: TRACK }}>
+                  <div
+                    data-bar
+                    className="chart-grow h-full rounded-full transition-[width,background-color] duration-500 ease-out"
+                    style={{
+                      width: `${Math.max(0, item.value / max) * 100}%`,
+                      backgroundColor: barColor(accent, item === sorted[0], isHighlighted),
+                    }}
+                  />
+                </div>
+                <span className="w-[4.5rem] shrink-0 text-caption font-medium whitespace-nowrap text-ink tabular-nums">{formatValue(item.value)}</span>
               </div>
               {item.note && <p className="mt-0.5 text-caption text-ink-subtle">{item.note}</p>}
             </>

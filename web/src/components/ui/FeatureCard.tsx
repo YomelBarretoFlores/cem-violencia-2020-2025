@@ -17,12 +17,12 @@ export function FeatureCard({ kicker, title, fact, className, children }: Featur
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("flex min-w-0 flex-col gap-3 rounded-card border border-accent bg-surface px-4 py-3.5", className)}
+      className={cn("flex min-w-0 animate-rise flex-col gap-3 rounded-card border border-line/80 bg-surface px-4 py-4 shadow-card sm:px-5", className)}
     >
       <header className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {kicker && <Kicker>{kicker}</Kicker>}
-          <h2 id={titleId} className="font-serif text-title leading-tight font-semibold tracking-tight break-words text-ink">
+          <h2 id={titleId} className="font-serif text-title leading-tight font-semibold tracking-tight break-words text-ink italic">
             {title}
           </h2>
         </div>

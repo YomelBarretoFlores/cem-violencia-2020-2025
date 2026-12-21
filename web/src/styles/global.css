@@ -32,6 +32,9 @@
   --color-accent: #1c665d;
   --color-accent-strong: #0d4741;
   --color-accent-soft: #e7efed;
+  --color-signal: #b4532a;
+  --color-signal-soft: #fcf5f1;
+  --color-tray: #ebe7e0;
 
   --color-type-psychological: #3b6db3;
   --color-type-physical: #c5603a;
@@ -48,7 +51,67 @@
   --color-seq-4: #1c665d;
   --color-seq-5: #0d4741;
 
-  --radius-card: 0.5rem;
+  --radius-card: 0.875rem;
+  --radius-tray: 1.375rem;
+
+  --shadow-card: 0 1px 2px rgb(31 28 24 / 0.05), 0 10px 28px -18px rgb(31 28 24 / 0.28);
+  --shadow-lift: 0 2px 4px rgb(31 28 24 / 0.06), 0 18px 36px -18px rgb(31 28 24 / 0.32);
+
+  --animate-rise: rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Chart motion. Colors stay as SVG attributes so the PDF export keeps them. */
+@keyframes chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chart-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes chart-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.chart-draw {
+  stroke-dasharray: 1;
+  animation: chart-draw 900ms ease-out both;
+}
+.chart-fade {
+  animation: chart-fade 600ms ease-out both;
+}
+.chart-grow {
+  transform-origin: left center;
+  animation: chart-grow 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Survey-paper crosses on the page background (a texture, not a gradient). */
+@utility bg-crosshair {
+  background-color: var(--color-page);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 20v8M20 24h8' stroke='%23d9d3c8' stroke-width='1'/%3E%3C/svg%3E");
 }
 
 /* Big numbers shrink with the viewport (clamp) instead of wrapping. */
@@ -81,6 +144,20 @@
     *::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
     }
   }
+}
+
+@keyframes chart-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+[data-column].chart-grow {
+  transform-origin: center bottom;
+  animation-name: chart-grow-y;
 }

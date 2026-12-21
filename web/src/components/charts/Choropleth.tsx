@@ -3,7 +3,7 @@ import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { geoMercator, geoPath } from "d3-geo";
 import type { DepartmentProperties } from "@/data/geo";
 import { formatInteger } from "@/lib/format";
-import { GRID, INK } from "./theme";
+import { GRID, INK, SIGNAL, SURFACE } from "./theme";
 import { useElementWidth } from "./useElementWidth";
 
 interface ChoroplethProps {
@@ -99,10 +99,10 @@ export function Choropleth({
               data-dimmed={dimmed ? "true" : undefined}
               opacity={dimmed ? 0.25 : 1}
               fill={value === undefined ? GRID : (colors[classOf(value, breaks)] ?? GRID)}
-              stroke={isSelected || isHovered ? INK : "#fdfcfa"}
+              stroke={isSelected ? SIGNAL : isHovered ? INK : SURFACE}
               strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 1}
               strokeLinejoin="round"
-              className="cursor-pointer outline-offset-1 focus-visible:outline-2 focus-visible:outline-accent"
+              className="cursor-pointer outline-offset-1 transition-[fill,stroke,opacity] duration-300 focus-visible:outline-2 focus-visible:outline-accent"
               onClick={() => onSelect(name)}
               onKeyDown={(e) => onKeyDown(e, name)}
               onMouseEnter={() => setHovered(name)}

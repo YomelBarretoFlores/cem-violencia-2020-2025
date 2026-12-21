@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { extent, max } from "d3-array";
 import { scaleLinear, scaleTime } from "d3-scale";
-import { line } from "d3-shape";
+import { area as areaGen, line } from "d3-shape";
 import { Legend } from "./Legend";
-import { ACCENT, AXIS_TEXT, BAND, GRID, INK, NEUTRAL_BAND } from "./theme";
+import { AXIS_TEXT, BAND, GRID, NEUTRAL_BAND, SIGNAL, SURFACE } from "./theme";
 import { useElementWidth } from "./useElementWidth";
 
 export interface LineSeries {
@@ -41,6 +41,8 @@ interface LineChartProps {
   annotations?: LineAnnotation[];
   /** Neutral shaded ranges with a label, e.g. months without records. */
   bands?: LineBand[];
+  /** Flat fill under the line. Default: on when there is exactly one series. */
+  area?: boolean;
 }
 
 const M = { top: 8, bottom: 22 };
@@ -49,7 +51,7 @@ const TICK_CHAR_PX = 7;
 const LABEL_MAX = 14;
 const NOTE_CHAR_PX = 6;
 const NOTE_LINE_PX = 12;
-const MARKER_R = 8;
+const MARKER_R = 9;
 
 // Greedy wrap; whatever does not fit in two lines is cut with an ellipsis.
 function wrapLabel(text: string, maxChars: number): string[] {
@@ -64,12 +66,13 @@ function wrapLabel(text: string, maxChars: number): string[] {
   return [lines[0] as string, `${second.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`];
 }
 
-export function LineChart({ series, height = 220, formatX, formatY, formatTick = formatY, ariaLabel, highlightX, annotations, bands }: LineChartProps) {
+export function LineChart({ series, height = 220, formatX, formatY, formatTick = formatY, ariaLabel, highlightX, annotations, bands, area }: LineChartProps) {
   const ref = useRef<HTMLElement>(null);
   const width = useElementWidth(ref);
   const [active, setActive] = useState<number | null>(null);
 
-  const endLabels = series.length <= 4 && width >= 480;
+  // A single series is named by the card title, so it needs no end label.
+  const endLabels = series.length >= 2 && series.length <= 4 && width >= 480;
   const right = endLabels ? 96 : 12;
   const innerH = height - M.top - M.bottom;
   const yMax = max(series.flatMap((s) => s.points.map((p) => p.y ?? 0))) || 1;
@@ -106,6 +109,13 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
     .defined((p) => p.y !== null)
     .x((p) => x(p.x))
     .y((p) => y(p.y ?? 0));
+
+  const showArea = area ?? series.length === 1;
+  const areaPath = areaGen<{ x: Date; y: number | null }>()
+    .defined((p) => p.y !== null)
+    .x((p) => x(p.x))
+    .y0(innerH)
+    .y1((p) => y(p.y ?? 0));
 
   const activeTime = active === null ? null : (xs[active] ?? null);
   const activeValues =
@@ -209,24 +219,50 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
                 {t.text}
               </text>
             ))}
-            {series.map((s) => (
-              <g key={s.id}>
-                <path
-                  data-series={s.id}
-                  d={gen(s.points) ?? ""}
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-                {s.points.map((p, i) =>
-                  p.y !== null && s.points[i - 1]?.y == null && s.points[i + 1]?.y == null ? (
-                    <circle key={i} cx={x(p.x)} cy={y(p.y)} r={2.5} fill={s.color} />
-                  ) : null,
-                )}
-              </g>
-            ))}
+            {series.map((s) => {
+              const drawn = s.points.filter((p) => p.y !== null);
+              const first = drawn[0];
+              const last = drawn[drawn.length - 1];
+              const sig = s.points.map((p) => p.y).join(",");
+              return (
+                <g key={s.id}>
+                  {showArea && (
+                    <path
+                      key={`area-${sig}`}
+                      data-area={s.id}
+                      d={areaPath(s.points) ?? ""}
+                      fill={s.color}
+                      fillOpacity={0.09}
+                      stroke="none"
+                      className="chart-fade"
+                    />
+                  )}
+                  <path
+                    key={`line-${sig}`}
+                    data-series={s.id}
+                    d={gen(s.points) ?? ""}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={2}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    pathLength={1}
+                    className="chart-draw"
+                  />
+                  {s.points.map((p, i) =>
+                    p.y !== null && s.points[i - 1]?.y == null && s.points[i + 1]?.y == null ? (
+                      <circle key={i} cx={x(p.x)} cy={y(p.y)} r={2.5} fill={s.color} />
+                    ) : null,
+                  )}
+                  {first && first !== last && (
+                    <circle data-start cx={x(first.x)} cy={y(first.y ?? 0)} r={4} fill={SURFACE} stroke={s.color} strokeWidth={2} />
+                  )}
+                  {last && (
+                    <circle data-end cx={x(last.x)} cy={y(last.y ?? 0)} r={4.5} fill={s.color} stroke={SURFACE} strokeWidth={2} />
+                  )}
+                </g>
+              );
+            })}
             {annotations?.map((a) => {
               const ax = x(a.x);
               if (ax < 0 || ax > innerW) return null;
@@ -236,12 +272,12 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
               const textX = align === "right" ? ax + 5 : ax - 5;
               return (
                 <g key={`${a.x.getTime()}-${a.label}`} data-annotation>
-                  <line x1={ax} x2={ax} y1={0} y2={innerH} stroke={AXIS_TEXT} strokeWidth={1} />
+                  <line x1={ax} x2={ax} y1={0} y2={innerH} stroke="#cbc4b8" strokeWidth={1} strokeDasharray="3 3" />
                   {a.marker ? (
                     <g>
                       <title>{a.label}</title>
-                      <circle cx={ax} cy={MARKER_R + 1} r={MARKER_R} fill="#fdfcfa" stroke={ACCENT} strokeWidth={1.5} />
-                      <text x={ax} y={MARKER_R + 1} dy="0.35em" textAnchor="middle" fontSize={10} fontWeight={600} fill={INK}>
+                      <circle cx={ax} cy={MARKER_R + 1} r={MARKER_R} fill={SIGNAL} stroke={SURFACE} strokeWidth={2} />
+                      <text x={ax} y={MARKER_R + 1} dy="0.35em" textAnchor="middle" fontSize={10} fontWeight={700} fill="#ffffff">
                         {a.marker}
                       </text>
                     </g>
@@ -252,7 +288,7 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
                       textAnchor={align === "right" ? "start" : "end"}
                       fontSize={11}
                       fill={AXIS_TEXT}
-                      stroke="#fdfcfa"
+                      stroke={SURFACE}
                       strokeWidth={3}
                       paintOrder="stroke"
                     >
@@ -277,7 +313,7 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
                 <line x1={x(new Date(activeTime))} x2={x(new Date(activeTime))} y2={innerH} stroke={AXIS_TEXT} strokeDasharray="3 3" />
                 {activeValues.map(({ s, y: v }) =>
                   v === null ? null : (
-                    <circle key={s.id} cx={x(new Date(activeTime))} cy={y(v)} r={4} fill={s.color} stroke="#fdfcfa" strokeWidth={2} />
+                    <circle key={s.id} cx={x(new Date(activeTime))} cy={y(v)} r={5} fill={s.color} stroke={SURFACE} strokeWidth={2} />
                   ),
                 )}
               </g>
@@ -289,7 +325,7 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
           className={
             activeTime === null
               ? "sr-only"
-              : "pointer-events-none absolute top-1 z-10 max-w-[60%] rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+              : "pointer-events-none absolute top-1 z-10 max-w-[60%] rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-ink shadow-[0_8px_24px_-12px_rgb(31_28_24/0.25)]"
           }
           style={activeTime === null ? undefined : { left: flip ? undefined : tipLeft + 8, right: flip ? width - tipLeft + 8 : undefined }}
         >
@@ -299,7 +335,7 @@ export function LineChart({ series, height = 220, formatX, formatY, formatTick =
               {activeValues.map(({ s, y: v }) => (
                 <p key={s.id} className="flex items-center gap-1.5 text-ink-muted">
                   <span aria-hidden className="inline-block size-2 shrink-0 rounded-sm" style={{ backgroundColor: s.color }} />
-                  <span className="min-w-0 break-words">
+                  <span className="min-w-0 break-words font-semibold tabular-nums text-ink">
                     {series.length > 1 && `${s.label}: `}
                     {v === null ? "Sin datos" : formatY(v)}
                   </span>
