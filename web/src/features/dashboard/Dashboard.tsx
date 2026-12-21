@@ -7,6 +7,7 @@ import { formatInteger, formatMonthYear, formatPeriod } from "@/lib/format";
 import { Breakdowns } from "./Breakdowns";
 import { FilterBar } from "./FilterBar";
 import { KpiRow } from "./KpiRow";
+import { MapSection } from "./MapSection";
 import { useSelection } from "./useSelection";
 import { buildDashboardView } from "./viewModel";
 
@@ -78,6 +79,7 @@ export function Dashboard() {
             </ul>
           </Card>
         </div>
+        <MapSection data={data} selection={selection} onSelectDepartment={(department) => update({ department })} />
         <Breakdowns view={view} selection={selection} />
       </div>
     </div>

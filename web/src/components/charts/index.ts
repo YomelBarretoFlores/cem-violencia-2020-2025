@@ -1,5 +1,6 @@
 export { BarList } from "./BarList";
 export { ChartFrame } from "./ChartFrame";
+export { Choropleth } from "./Choropleth";
 export { DataTable } from "./DataTable";
 export { Legend } from "./Legend";
 export { LineChart, type LineSeries } from "./LineChart";

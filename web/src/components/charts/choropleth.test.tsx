@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadDepartmentShapes } from "@/data/geo";
+import { MAP_SEQUENTIAL } from "@/styles/palette";
+import { BarList } from "./BarList";
+import { Choropleth } from "./Choropleth";
+
+afterEach(cleanup);
+
+const shapes = loadDepartmentShapes();
+const names = shapes.features.map((f) => f.properties.name);
+const breaks = [0, 400, 800, 1200, 1600, 2000];
+// Value i*80 walks every class: department 0 is class 0, the last one class 4.
+const values = Object.fromEntries(names.map((name, i) => [name, i * 80]));
+const format = (v: number) => `${v.toFixed(1)}`;
+
+function setup(props: Partial<Parameters<typeof Choropleth>[0]> = {}) {
+  const onSelect = vi.fn();
+  render(
+    <Choropleth
+      shapes={shapes}
+      values={values}
+      breaks={breaks}
+      colors={MAP_SEQUENTIAL}
+      selected={null}
+      onSelect={onSelect}
+      formatValue={format}
+      ariaLabel="Mapa de tasas"
+      {...props}
+    />,
+  );
+  return { onSelect, map: screen.getByRole("group", { name: "Mapa de tasas" }) };
+}
+
+describe("Choropleth", () => {
+  it("draws one focusable button per department with the rate in its name", () => {
+    const { map } = setup();
+    const buttons = within(map).getAllByRole("button");
+    expect(buttons).toHaveLength(25);
+    const first = names[0] as string;
+    const button = within(map).getByRole("button", { name: `${first}: 0.0 casos por 100,000 mujeres` });
+    expect(button.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("colours each department by the class of its value", () => {
+    const { map } = setup();
+    const fillOf = (name: string) =>
+      within(map).getByRole("button", { name: new RegExp(`^${name}:`) }).getAttribute("fill");
+    expect(fillOf(names[0] as string)).toBe(MAP_SEQUENTIAL[0]);
+    expect(fillOf(names[24] as string)).toBe(MAP_SEQUENTIAL[4]);
+    // 12 * 80 = 960 falls in (800, 1200].
+    expect(fillOf(names[12] as string)).toBe(MAP_SEQUENTIAL[2]);
+  });
+
+  it("selects on click, Enter and Space", () => {
+    const { map, onSelect } = setup();
+    const button = within(map).getByRole("button", { name: new RegExp(`^${names[3]}:`) });
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyDown(button, { key: " " });
+    expect(onSelect).toHaveBeenCalledTimes(3);
+    expect(onSelect).toHaveBeenCalledWith(names[3]);
+  });
+
+  it("marks only the selected department as pressed", () => {
+    const { map } = setup({ selected: names[5] as string });
+    const pressed = within(map)
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-pressed") === "true");
+    expect(pressed.map((b) => b.getAttribute("aria-label"))).toEqual([
+      `${names[5]}: ${format(400)} casos por 100,000 mujeres`,
+    ]);
+  });
+
+  it("prints the rounded break ranges in the legend", () => {
+    setup();
+    const legend = screen.getByRole("list", { name: "Leyenda del mapa" });
+    const items = within(legend).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual(["0–400", "400–800", "800–1,200", "1,200–1,600", "1,600–2,000"]);
+  });
+
+  it("shows the value of the focused department in a status line", () => {
+    const { map } = setup();
+    fireEvent.focus(within(map).getByRole("button", { name: new RegExp(`^${names[2]}:`) }));
+    expect(screen.getByRole("status").textContent).toContain(`${names[2]}: ${format(160)}`);
+  });
+
+  it("keeps the smallest department reachable through a larger hit target", () => {
+    const { onSelect } = setup();
+    const callout = document.querySelector("[data-hit]");
+    expect(callout).not.toBeNull();
+    fireEvent.click(callout as Element);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("BarList selection", () => {
+  const items = [
+    { label: "Cusco", value: 30 },
+    { label: "Lima", value: 10 },
+  ];
+  const renderList = (props: Partial<Parameters<typeof BarList>[0]> = {}) =>
+    render(<BarList items={items} formatValue={String} ariaLabel="Ranking" {...props} />);
+
+  it("stays a plain list without onSelect", () => {
+    renderList();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("renders rows as buttons that report their label and mark the highlighted one", () => {
+    const onSelect = vi.fn();
+    renderList({ onSelect, highlight: "Lima" });
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+    fireEvent.click(screen.getByRole("button", { name: /Cusco/ }));
+    expect(onSelect).toHaveBeenCalledWith("Cusco");
+  });
+});

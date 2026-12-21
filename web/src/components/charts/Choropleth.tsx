@@ -1,0 +1,146 @@
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import { geoMercator, geoPath } from "d3-geo";
+import type { DepartmentProperties } from "@/data/geo";
+import { formatInteger } from "@/lib/format";
+import { GRID, INK } from "./theme";
+import { useElementWidth } from "./useElementWidth";
+
+interface ChoroplethProps {
+  shapes: FeatureCollection<Polygon | MultiPolygon, DepartmentProperties>;
+  values: Record<string, number>;
+  breaks: number[];
+  colors: readonly string[];
+  selected: string | null;
+  onSelect: (name: string) => void;
+  formatValue: (v: number) => string;
+  ariaLabel: string;
+}
+
+const PAD = 4;
+const MAX_HEIGHT = 640;
+// Shapes smaller than this (Callao) get a ring so a finger or cursor can still hit them.
+const SMALL_AREA_PX = 160;
+const HIT_RADIUS = 9;
+
+function classOf(value: number, breaks: number[]) {
+  const last = breaks.length - 2;
+  for (let i = 0; i <= last; i++) if (value <= (breaks[i + 1] as number)) return i;
+  return last;
+}
+
+export function Choropleth({
+  shapes,
+  values,
+  breaks,
+  colors,
+  selected,
+  onSelect,
+  formatValue,
+  ariaLabel,
+}: ChoroplethProps) {
+  const ref = useRef<HTMLElement>(null);
+  const width = useElementWidth(ref);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const height = Math.min(Math.round(width * 1.2), MAX_HEIGHT);
+
+  const drawn = useMemo(() => {
+    const projection = geoMercator().fitExtent(
+      [
+        [PAD, PAD],
+        [width - PAD, height - PAD],
+      ],
+      shapes,
+    );
+    const path = geoPath(projection);
+    return shapes.features.map((feature) => {
+      const small = path.area(feature) < SMALL_AREA_PX;
+      return { name: feature.properties.name, d: path(feature) ?? "", center: small ? path.centroid(feature) : null };
+    });
+  }, [shapes, width, height]);
+
+  // The selected outline is painted last so no neighbour covers it.
+  const ordered = [...drawn].sort((a, b) => Number(a.name === selected) - Number(b.name === selected));
+  const active = hovered ?? selected;
+  const activeValue = active === null ? undefined : values[active];
+  const classes = breaks.length - 1;
+
+  function onKeyDown(e: KeyboardEvent, name: string) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    onSelect(name);
+  }
+
+  return (
+    <figure ref={ref} className="m-0 flex min-w-0 flex-col gap-2">
+      <svg
+        role="group"
+        aria-label={ariaLabel}
+        width="100%"
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        className="block max-w-full"
+      >
+        {ordered.map(({ name, d }) => {
+          const value = values[name];
+          const isSelected = name === selected;
+          const isHovered = name === hovered;
+          return (
+            <path
+              key={name}
+              d={d}
+              role="button"
+              tabIndex={0}
+              aria-label={`${name}: ${value === undefined ? "sin datos" : formatValue(value)} casos por 100,000 mujeres`}
+              aria-pressed={isSelected}
+              fill={value === undefined ? GRID : (colors[classOf(value, breaks)] ?? GRID)}
+              stroke={isSelected || isHovered ? INK : "#fdfcfa"}
+              strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 1}
+              strokeLinejoin="round"
+              className="cursor-pointer outline-offset-1 focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={() => onSelect(name)}
+              onKeyDown={(e) => onKeyDown(e, name)}
+              onMouseEnter={() => setHovered(name)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(name)}
+              onBlur={() => setHovered(null)}
+            />
+          );
+        })}
+        {drawn.map(({ name, center }) =>
+          center ? (
+            <circle
+              key={name}
+              data-hit={name}
+              aria-hidden
+              cx={center[0]}
+              cy={center[1]}
+              r={HIT_RADIUS}
+              fill="transparent"
+              stroke={INK}
+              strokeWidth={1}
+              strokeDasharray="2 2"
+              className="cursor-pointer"
+              onClick={() => onSelect(name)}
+              onMouseEnter={() => setHovered(name)}
+              onMouseLeave={() => setHovered(null)}
+            />
+          ) : null,
+        )}
+      </svg>
+      <p role="status" className="min-h-5 text-xs text-ink-muted">
+        {active === null || activeValue === undefined
+          ? "Elige un departamento para ver su información."
+          : `${active}: ${formatValue(activeValue)} casos por 100,000 mujeres`}
+      </p>
+      <ul aria-label="Leyenda del mapa" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
+        {Array.from({ length: classes }, (_, i) => (
+          <li key={i} className="flex items-center gap-1.5 tabular-nums">
+            <span aria-hidden className="inline-block size-3 shrink-0 rounded-sm" style={{ backgroundColor: colors[i] }} />
+            {formatInteger(breaks[i] as number)}–{formatInteger(breaks[i + 1] as number)}
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
