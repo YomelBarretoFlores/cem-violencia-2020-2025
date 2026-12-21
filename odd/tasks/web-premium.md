@@ -15,7 +15,7 @@ Branch: `feat/web-premium` (from `main` 2ff6844) · Delivery: ask-on-risk · Run
 - [x] T1 S1,S4 — visual system: tokens (radius, elevation, crosshair page texture, signal accent #b4532a), Card/Stat/KPI with icon chips and units, count-up numbers, enter motion, header nav — inline — d726257
 - [x] T2 S1,S4 — charts: area line chart with draw-in, filled lettered markers, end dot; bar grow transitions; map hover/selected styling; Sparkline — delegated (parallel with T1/T3, disjoint surface `src/components/charts/**`) — d726257
 - [x] T3 S2,S3 — `/explorar` page with map + selection column layout, `/` short cover with entry cards, redirect of old param links, rate meaning text, e2e routes — inline — 0f8ffe5
-- [ ] T4 — seam check, visual review desktop/mobile, Lighthouse, merge + deploy after user decision — inline
+- [x] T4 — seam check, visual review desktop/mobile, Lighthouse, merge + deploy after user decision — inline — main 7270da2
 
 ## Log
 
@@ -24,3 +24,4 @@ Branch: `feat/web-premium` (from `main` 2ff6844) · Delivery: ask-on-risk · Run
 - L3 (2026-12-20) T2 writer: area line chart (fill-opacity 0.09) with draw-in, filled signal markers, hollow start / filled end dots, rounded bars on tracks with grow motion, map selected stroke #b4532a, Sparkline. Parent: sparkline domain hugs data (flat lines otherwise); single-series end label removed (overlapped the end dot).
 - L4 (2026-12-20) T1/T3: tokens (radius 14/22px, shadow-card/lift, crosshair page texture, signal #b4532a, signal-soft #fcf5f1 for AA 4.62:1), IconChip, AnimatedNumber (tweens on change only, reduced motion respected), KPI cards with sparklines (monthly cases, yearly rate and severe share over complete years) and top-3 departments, lettered highlights, department metric strip, `/explorar` page (client:idle) and short `/` cover with entry tray, redirect `/?anio…` → `/explorar?…`, rate restated as "8.2 de cada 1,000 mujeres". Found and fixed a pre-existing bug: tailwind-merge dropped `text-caption` next to a text color (Delta rendered at body size) — cn now knows the custom type scale.
 - L5 (2026-12-20) Checks: vitest 342 passed; astro check 0/0/0; eslint clean; build OK; e2e 115 passed, 17 project skips (axe clean on /, /explorar, /comparar, story, drawer). Lighthouse: / 100/100/100 (LCP 1.7 s); /explorar 91/100/100 (LCP 3.3 s; was 83 with client:load and heading-order 98 before the sr-only h2). Merge/deploy pending user decision.
+- L6 (2026-12-20) User: "Sí, hazlo". main fast-forwarded to 7270da2 and pushed; Vercel auto-deploy. Production smoke: /explorar 200, /comparar 200, home shows "Explora el panel", /?departamento=Cusco&anio=2025 redirects to /explorar with the same filters and KPI 9,190, 0 page errors.
