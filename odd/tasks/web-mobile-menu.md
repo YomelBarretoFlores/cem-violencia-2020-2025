@@ -9,7 +9,7 @@ Branch: `feat/web-mobile-menu` (from `main` e284170) · Runner: `pnpm test:e2e` 
 
 ## Tasks
 
-- [x] T1 S1 — header single row on phones with menu button; right sheet (native modal dialog) with sections, icons, descriptions, current page and Línea 100; inline nav from md — inline — see commit
+- [x] T1 S1 — header single row on phones with menu button; right sheet (native modal dialog) with sections, icons, descriptions, current page and Línea 100; inline nav from md — inline — 48eda55
 
 ## Log
 
