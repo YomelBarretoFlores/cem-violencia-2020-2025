@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { formatPercent } from "@/lib/format";
 import { Legend } from "./Legend";
 import { textOn } from "./theme";
 import { useElementWidth } from "./useElementWidth";
@@ -15,7 +16,7 @@ const MIN_LABEL_PX = 36;
 // Label (6.5rem) + total (3.5rem) columns and gaps.
 const SIDE_PX = 104 + 56 + 16;
 
-const pct = (n: number) => `${new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 }).format(n)} %`;
+const pct = (n: number) => formatPercent(n / 100, 1);
 
 export function StackedBarChart({ categories, keys, formatValue, ariaLabel, mode = "share" }: StackedBarChartProps) {
   const ref = useRef<HTMLElement>(null);

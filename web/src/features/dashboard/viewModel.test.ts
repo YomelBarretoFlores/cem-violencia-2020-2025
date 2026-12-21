@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { loadCubeBase, loadDepartmentRates, loadManifest, loadPopulation } from "@/data/artifacts";
+import { selectionDomain, type Selection } from "@/domain";
+import { buildDashboardView, scopeLabel } from "./viewModel";
+
+const data = { cubeBase: loadCubeBase(), population: loadPopulation(), manifest: loadManifest() };
+const domain = selectionDomain(data.cubeBase);
+const all: Selection = { year: null, department: null, violenceType: null, risk: null };
+
+describe("scopeLabel", () => {
+  it("describes the whole country and period by default", () => {
+    expect(scopeLabel(all, domain.years)).toBe("entre 2020 y 2025 en todo el país");
+  });
+
+  it("names every active filter in reading order", () => {
+    const selection: Selection = { year: 2025, department: "Cusco", violenceType: "Física", risk: "Severo" };
+    expect(scopeLabel(selection, domain.years)).toBe("de violencia física con riesgo severo en 2025 en Cusco");
+  });
+});
+
+describe("buildDashboardView", () => {
+  it("adds up every case when nothing is filtered, with no rate or comparison", () => {
+    const view = buildDashboardView(data, all);
+    expect(view.cases).toBe(data.manifest.total_cases);
+    expect(view.rate).toBeNull();
+    expect(view.comparison).toBeNull();
+  });
+
+  it("matches the published national rate and compares 2025 with 2024 on all months", () => {
+    const view = buildDashboardView(data, { ...all, year: 2025 });
+    const national = loadDepartmentRates().rows.find((r) => r.year === 2025)?.national_rate;
+    expect(view.rate?.rate).toBeCloseTo(national ?? NaN, 9);
+    expect(view.comparison?.months).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it("compares 2021 with 2020 only on the months 2020 has", () => {
+    const view = buildDashboardView(data, { ...all, year: 2021 });
+    expect(view.comparison?.months).toEqual([1, 2, 3, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it("adds the national rate as reference when a department is selected", () => {
+    const view = buildDashboardView(data, { ...all, year: 2025, department: "Ayacucho" });
+    expect(view.rate?.nationalRate).toBeGreaterThan(0);
+    expect(view.rate?.rate).toBeGreaterThan(view.rate?.nationalRate ?? Infinity);
+  });
+
+  it("builds the type by risk composition that sums to the selected cases", () => {
+    const view = buildDashboardView(data, { ...all, year: 2024 });
+    const total = view.typeByRisk.reduce((s, c) => s + Object.values(c.values).reduce((a, b) => a + b, 0), 0);
+    expect(total).toBe(view.cases);
+    expect(view.insights.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("omits the most frequent type when a type is already filtered", () => {
+    expect(buildDashboardView(data, { ...all, violenceType: "Sexual" }).topViolenceType).toBeNull();
+  });
+});
