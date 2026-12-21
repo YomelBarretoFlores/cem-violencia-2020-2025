@@ -1,0 +1,267 @@
+---
+import { dec, int, pct, pval } from "@/features/methodology/cells";
+import { formatDecimal, formatInterval, formatPValue } from "@/features/methodology/format";
+import { loadModels, loadQuality } from "@/features/methodology/load";
+import AssumptionTable from "@/features/methodology/AssumptionTable.astro";
+import MethodologyLayout from "@/features/methodology/MethodologyLayout.astro";
+import {
+  OVERFIT_GAP,
+  bestParamRows,
+  confusionRows,
+  exclusionRows,
+  importanceRows,
+  knnComparisonRows,
+  learningCurveRows,
+  metricRows,
+  modelAssumptionRows,
+  tuningRows,
+} from "@/features/methodology/modelos";
+import { labelOf } from "@/features/methodology/labels";
+import Prose from "@/features/methodology/Prose.astro";
+import Section from "@/features/methodology/Section.astro";
+import TableBlock from "@/features/methodology/TableBlock.astro";
+import { formatInteger, formatPercent } from "@/lib/format";
+
+const models = loadModels();
+const quality = loadQuality();
+const { data, config } = models;
+const metrics = metricRows(models);
+const knn = metrics.find((m) => m.key === "knn");
+const best = [...metrics].filter((m) => !m.key.startsWith("dummy")).sort((a, b) => b.macroF1 - a.macroF1)[0];
+const baseline = metrics.find((m) => m.key === "dummy_most_frequent");
+const comparisons = knnComparisonRows(models);
+const knnParams = bestParamRows(models, "knn");
+const curve = learningCurveRows(models);
+const curveInfo = models.assumptions.knn_learning_curve;
+const exclusions = exclusionRows(models, quality);
+const start = String(data.window.start);
+const end = String(data.window.end);
+const period = (v: string) => `${v.slice(4)}/${v.slice(0, 4)}`;
+const shareRows = (["Leve", "Moderado", "Severo"] as const).map((level) => ({
+  level,
+  dev: data.class_shares.development[level].rows,
+  devShare: data.class_shares.development[level].share,
+  test: data.class_shares.test[level].rows,
+  testShare: data.class_shares.test[level].share,
+}));
+const importance = {
+  knn: importanceRows(models, "knn", 6),
+  hgb: importanceRows(models, "hist_gradient_boosting", 6),
+};
+const importanceTable = importance.hgb.map((r, i) => ({
+  rank: i + 1,
+  hgb: `${r.feature} (${formatDecimal(r.mean, 3)})`,
+  knn: `${importance.knn[i]?.feature ?? ""} (${formatDecimal(importance.knn[i]?.mean ?? 0, 3)})`,
+}));
+const confusion = (key: "knn" | "hist_gradient_boosting") => confusionRows(models, key);
+const confusionColumns = [
+  { key: "actual", label: "Real \\ Predicho" },
+  { key: "predictedLeve", label: "Leve", align: "right" as const, format: int },
+  { key: "predictedModerado", label: "Moderado", align: "right" as const, format: int },
+  { key: "predictedSevero", label: "Severo", align: "right" as const, format: int },
+  { key: "recall", label: "Aciertos de esa clase", align: "right" as const, format: pct(0) },
+];
+const description = `Cómo se comparó KNN con la regresión logística, el bosque aleatorio y el gradient boosting para predecir el nivel de riesgo, con qué datos y con qué resultados.`;
+---
+
+<MethodologyLayout slug="modelos" description={description}>
+  <Section id="planteamiento" title="Qué se predice y cómo se evalúa">
+    <Prose>
+      <p>
+        La variable respuesta es el <strong>nivel de riesgo</strong> (leve, moderado o severo) que el personal del CEM valora
+        en cada atención. Se usa porque la base solo contiene mujeres y «violencia contra la mujer» no varía. El objetivo no
+        es decidir casos, sino medir cuánta información sobre ese nivel contienen los datos de la ficha y si KNN, el método
+        pedido, rinde igual que otros.
+      </p>
+      <p>
+        La ventana de modelado va de {period(start)} a {period(end)} ({formatInteger(data.window_rows)} atenciones), porque la discapacidad se recoge desde
+        mediados de 2021. Se entrena y ajusta con el período anterior a {data.window.test_year} ({formatInteger(data.development_rows)} filas) y se prueba <strong>fuera de tiempo</strong> con
+        todo {data.window.test_year} ({formatInteger(data.test_rows)} filas): así se imita el uso real, predecir un año que el modelo no vio. El año de prueba no se usó para
+        elegir nada.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Distribución del nivel de riesgo en desarrollo y en prueba"
+      columns={[
+        { key: "level", label: "Nivel de riesgo" },
+        { key: "dev", label: "Desarrollo", align: "right", format: int },
+        { key: "devShare", label: "%", align: "right", format: pct(1) },
+        { key: "test", label: `Prueba ${data.window.test_year}`, align: "right", format: int },
+        { key: "testShare", label: "%", align: "right", format: pct(1) },
+      ]}
+      rows={shareRows}
+      note="La proporción de riesgo severo es mayor en el año de prueba: por eso la prueba fuera de tiempo es más exigente que una validación cruzada."
+    />
+  </Section>
+
+  <Section id="variables" title="Variables y exclusiones">
+    <Prose>
+      <p>
+        Se usan {models.features.used.length} variables: {models.features.used.map(labelOf).join(", ").toLowerCase()}. No se usan las
+        siguientes, y cada exclusión tiene motivo:
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Columnas excluidas del modelo"
+      columns={[
+        { key: "label", label: "Columna" },
+        { key: "reason", label: "Motivo" },
+      ]}
+      rows={exclusions}
+      note={`Vínculo con el agresor y su detalle tienen V de Cramér = ${formatDecimal(models.features.bond_vs_detail.cramers_v, 4)}: el detalle es solo una subdivisión del vínculo.`}
+    />
+    <Prose>
+      <h3>Datos faltantes</h3>
+      <p>
+        {formatInteger(models.missing_data.rows_with_any_sentinel)} de {formatInteger(models.missing_data.rows)} filas ({formatPercent(models.missing_data.share_rows_with_any_sentinel, 3)}) tienen
+        algún valor desconocido. No se imputa: «Sin información» queda como categoría propia (en las codificaciones por código tiene su propio nivel; en
+        one-hot se agrupa con otros niveles raros). Cualquier preprocesamiento se ajusta solo con el entrenamiento de cada
+        partición.
+      </p>
+    </Prose>
+  </Section>
+
+  <Section id="ajuste" title="Ajuste de hiperparámetros">
+    <Prose>
+      <p>
+        Cada modelo se ajustó con validación cruzada de {config.n_splits} particiones sobre una muestra de {formatInteger(config.sample_size)} filas del período de desarrollo, optimizando el
+        macro-F1 (promedio del F1 de las tres clases, para que la clase minoritaria cuente igual). Se compara también con dos líneas base sin información:
+        predecir siempre la clase más frecuente y predecir al azar según las proporciones.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Búsqueda de hiperparámetros por modelo"
+      columns={[
+        { key: "model", label: "Modelo" },
+        { key: "search", label: "Búsqueda" },
+        { key: "candidates", label: "Candidatos", align: "right", format: int },
+        { key: "cvMean", label: "Macro-F1 en validación", align: "right", format: dec(3) },
+        { key: "cvStd", label: "± desv.", align: "right", format: dec(3) },
+        { key: "classWeight", label: "Pesos de clase" },
+        { key: "preprocessing", label: "Preprocesamiento" },
+      ]}
+      rows={tuningRows(models)}
+    />
+    <TableBlock
+      caption="Mejor configuración de KNN"
+      columns={[
+        { key: "param", label: "Parámetro" },
+        { key: "value", label: "Valor elegido" },
+      ]}
+      rows={knnParams}
+      note={`Rejilla explorada: ${Object.entries(config.knn_grid).map(([k, v]) => `${k.replace(/^(model|prep)__/, "")} ∈ {${v.join(", ")}}`).join("; ")}.`}
+    />
+  </Section>
+
+  <Section id="supuestos" title="Supuestos de cada modelo">
+    <AssumptionTable caption="Supuestos revisados por modelo" rows={modelAssumptionRows(models)} scopeLabel="Modelo" />
+    <Prose>
+      <p>
+        El criterio de sobreajuste (brecha de {formatDecimal(OVERFIT_GAP, 2)}) es una convención de esta página. KNN y los demás modelos no
+        suponen normalidad de las variables.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Curva de aprendizaje de KNN"
+      columns={[
+        { key: "n", label: "Filas de muestra", align: "right", format: int },
+        { key: "macroF1", label: "Macro-F1 en validación", align: "right", format: dec(3) },
+        { key: "std", label: "± desv.", align: "right", format: dec(3) },
+        { key: "gain", label: "Ganancia sobre el tamaño anterior", align: "right", format: (v) => (v === null ? "—" : formatDecimal(Number(v), 4)) },
+      ]}
+      rows={curve}
+      note={`${curveInfo.sample_sufficient ? "La curva se aplana" : "La curva sigue subiendo"}: la última ganancia (${formatDecimal(curveInfo.gain_last_step, 4)}) ${curveInfo.sample_sufficient ? "es menor" : "supera"} que ${formatDecimal(curveInfo.practical_gain, 3)}. ${curveInfo.sample_sufficient ? "" : "KNN podría mejorar con más datos de ajuste, pero la ganancia observada es mucho menor que la diferencia con los demás modelos."}`}
+    />
+  </Section>
+
+  <Section id="resultados" title="Resultados en la prueba fuera de tiempo">
+    <Prose>
+      <p>
+        {
+          best && knn && baseline
+            ? `En ${data.window.test_year} el mejor modelo por macro-F1 es ${best.model} (${formatDecimal(best.macroF1, 3)}) y KNN obtiene ${formatDecimal(knn.macroF1, 3)}; la línea base de la clase más frecuente da ${formatDecimal(baseline.macroF1, 3)}. KNN detecta el riesgo severo en ${formatPercent(knn.recallSevero)} de los casos severos, frente a ${formatPercent(best.recallSevero)} de ${best.model}.`
+            : ""
+        }
+        La exactitud balanceada promedia el acierto por clase; kappa ponderado cuadrático mide el acuerdo penalizando más los errores lejanos
+        (leve confundido con severo); la pérdida logarítmica evalúa las probabilidades, no solo la clase elegida (menor es mejor).
+      </p>
+    </Prose>
+    <TableBlock
+      caption={`Métricas en la prueba ${data.window.test_year} (${formatInteger(data.test_rows)} casos)`}
+      columns={[
+        { key: "model", label: "Modelo" },
+        { key: "macroF1", label: "Macro-F1", align: "right", format: dec(3) },
+        { key: "balancedAccuracy", label: "Exactitud balanceada", align: "right", format: dec(3) },
+        { key: "recallSevero", label: "Recall severo", align: "right", format: dec(3) },
+        { key: "kappa", label: "Kappa ponderado", align: "right", format: dec(3) },
+        { key: "logLoss", label: "Log-loss", align: "right", format: dec(3) },
+      ]}
+      rows={metrics}
+      note="Recall severo: de los casos de riesgo severo, qué fracción detecta el modelo. Las líneas base marcan el piso de comparación."
+    />
+    <div class="grid gap-4 xl:grid-cols-2">
+      <TableBlock caption="Matriz de confusión de KNN" columns={confusionColumns} rows={confusion("knn")} />
+      <TableBlock caption="Matriz de confusión de Gradient Boosting (HGB)" columns={confusionColumns} rows={confusion("hist_gradient_boosting")} />
+    </div>
+  </Section>
+
+  <Section id="knn" title="KNN frente a los demás">
+    <Prose>
+      <p>
+        Se mide la diferencia de macro-F1 de cada modelo menos KNN en la misma prueba. El intervalo de confianza sale de un
+        bootstrap pareado ({formatInteger(config.n_bootstrap)} remuestreos): si no incluye 0, la diferencia no es casualidad de la muestra. Además se aplica la
+        prueba de Nadeau–Bengio sobre las particiones de validación cruzada, que corrige el exceso de confianza de comparar modelos
+        entrenados con datos que se solapan.
+      </p>
+      <p>
+        {
+          comparisons.every((c) => c.excludesZero)
+            ? `Los tres modelos superan a KNN: todos los intervalos excluyen 0 y la prueba de Nadeau–Bengio da p ≤ ${formatPValue(Math.max(...comparisons.map((c) => c.p)))}.`
+            : "No todos los modelos superan a KNN: revisar los intervalos."
+        }
+        Es una diferencia real, no una cuestión de gusto por el método: KNN no usa pesos de clase y acierta sobre todo la clase más numerosa.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Diferencia de macro-F1 respecto de KNN"
+      columns={[
+        { key: "model", label: "Modelo" },
+        { key: "difference", label: "Diferencia (prueba)", align: "right", format: dec(3) },
+        { key: "interval", label: "IC 95 % bootstrap", align: "right" },
+        { key: "cvDifference", label: "Diferencia en validación", align: "right", format: dec(3) },
+        { key: "t", label: "t (N–B)", align: "right", format: dec(1) },
+        { key: "p", label: "p (N–B)", align: "right", format: pval },
+      ]}
+      rows={comparisons.map((c) => ({ ...c, interval: formatInterval(c.low, c.high) }))}
+      note="N–B: Nadeau–Bengio, con 4 grados de libertad (5 particiones)."
+    />
+  </Section>
+
+  <Section id="interpretacion" title="Qué variables pesan">
+    <Prose>
+      <p>
+        La importancia por permutación mide cuánto baja el macro-F1 cuando se desordena una variable en una submuestra de
+        {" "}{formatInteger(models.interpretation.permutation_importance.rows)} filas de la prueba ({models.interpretation.permutation_importance.repeats} repeticiones). Las variables de mayor peso son las mismas en todos los
+        modelos: formas de agresión, tipo de violencia y departamento. Lo que más informa sobre el riesgo es qué pasó, no quién es la mujer.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Variables más importantes: Gradient Boosting y KNN (caída de macro-F1)"
+      columns={[
+        { key: "rank", label: "Puesto", align: "right" },
+        { key: "hgb", label: "Gradient Boosting (HGB)" },
+        { key: "knn", label: "KNN" },
+      ]}
+      rows={importanceTable}
+      note="Cuando dos variables están muy asociadas, la importancia se reparte entre ellas."
+    />
+    <Prose>
+      <h3>Cómo interpretar todo esto</h3>
+      <p>
+        Ningún modelo es bueno en términos absolutos: el mejor apenas pasa de {formatDecimal(best?.macroF1 ?? 0, 2)} de macro-F1, y KNN queda por debajo
+        de los demás. Es coherente con las pruebas de la sección anterior, donde ninguna variable se asocia con el riesgo más que en forma pequeña. Los modelos
+        se muestran para documentar la comparación, no para predecir casos; véanse las limitaciones.
+      </p>
+    </Prose>
+  </Section>
+</MethodologyLayout>

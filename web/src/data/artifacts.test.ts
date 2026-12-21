@@ -11,7 +11,10 @@ import {
 } from "./artifacts";
 import { UNKNOWN } from "./constants";
 import { ArtifactError, parseArtifact } from "./parse";
-import { cubeSchema } from "./schemas";
+import qualityJson from "./generated/methodology_quality.json";
+import statsJson from "./generated/methodology_stats.json";
+import modelsJson from "./generated/methodology_models.json";
+import { cubeSchema, methodologySchemas } from "./schemas";
 
 const sumCases = (rows: readonly (readonly number[])[]) =>
   rows.reduce((total, row) => total + (row.at(-1) ?? 0), 0);
@@ -86,5 +89,26 @@ describe("cube schema", () => {
   it("rejects a dimension without values", () => {
     const broken = { ...valid, dimensions: ["year", "month"] };
     expect(() => parseArtifact("cube_test", cubeSchema, broken)).toThrow(/cube_test/);
+  });
+});
+
+describe("methodology schemas", () => {
+  it("parse the real reports and expose the narrowed parts", () => {
+    const quality = parseArtifact("quality", methodologySchemas.quality, qualityJson);
+    expect(quality.sentinels_by_year.length).toBeGreaterThan(0);
+    const stats = parseArtifact("stats", methodologySchemas.stats, statsJson);
+    expect(stats.chi_square.length).toBeGreaterThan(0);
+    const models = parseArtifact("models", methodologySchemas.models, modelsJson);
+    expect(models.limitations.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["a negative row count", "quality", { ...qualityJson, rows: -1 }],
+    ["a missing duplicates block", "quality", { ...qualityJson, duplicates: undefined }],
+    ["an out-of-range p-value", "stats", { ...statsJson, risk_by_year: { ...statsJson.risk_by_year, p_value: 3 } }],
+    ["a missing model in the test set", "models", { ...modelsJson, test: { knn: modelsJson.test.knn } }],
+    ["an unknown effect label", "stats", { ...statsJson, ordinal: [{ ...statsJson.ordinal[0], effect: "huge" }] }],
+  ] as const)("rejects %s", (_label, name, sample) => {
+    expect(() => parseArtifact(`methodology_${name}`, methodologySchemas[name], sample)).toThrow(ArtifactError);
   });
 });

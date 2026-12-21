@@ -1,0 +1,43 @@
+---
+import { loadCubeBase, loadDepartmentRates, loadManifest } from "@/data/artifacts";
+import { dataLimitations, modelLimitations } from "@/features/methodology/limitaciones";
+import { loadCleaning, loadModels, loadQuality } from "@/features/methodology/load";
+import MethodologyLayout from "@/features/methodology/MethodologyLayout.astro";
+import Prose from "@/features/methodology/Prose.astro";
+import Section from "@/features/methodology/Section.astro";
+
+const models = loadModels();
+const dataItems = dataLimitations({
+  quality: loadQuality(),
+  cleaning: loadCleaning(),
+  models,
+  manifest: loadManifest(),
+  cube: loadCubeBase(),
+  rates: loadDepartmentRates(),
+});
+const modelItems = modelLimitations(models);
+const description = "Lo que estas cifras y estos modelos no permiten afirmar. Conviene leer esta página antes de citar un resultado.";
+---
+
+<MethodologyLayout slug="limitaciones" description={description}>
+  <Section id="datos" title="Limitaciones de los datos">
+    <Prose>
+      <ul>
+        {
+          dataItems.map((item) => (
+            <li>
+              <strong>{item.title}.</strong> {item.text}
+            </li>
+          ))
+        }
+      </ul>
+    </Prose>
+  </Section>
+  <Section id="modelos" title="Limitaciones de los modelos">
+    <Prose>
+      <ul>
+        {modelItems.map((text) => <li>{text}</li>)}
+      </ul>
+    </Prose>
+  </Section>
+</MethodologyLayout>

@@ -1,0 +1,236 @@
+---
+import { dec, effect, int, orDash, pval } from "@/features/methodology/cells";
+import {
+  ageAssumptions,
+  ageGroupRows,
+  chiSquareAssumptions,
+  chiSquareRows,
+  effectScale,
+  ordinalRows,
+  strongestResiduals,
+  yearlyAssumptions,
+  yearlyCountRows,
+} from "@/features/methodology/estadistica";
+import AssumptionTable from "@/features/methodology/AssumptionTable.astro";
+import { EFFECT_LABEL, formatDecimal, formatInterval, formatPValue } from "@/features/methodology/format";
+import { loadStats } from "@/features/methodology/load";
+import MethodologyLayout from "@/features/methodology/MethodologyLayout.astro";
+import Prose from "@/features/methodology/Prose.astro";
+import Section from "@/features/methodology/Section.astro";
+import TableBlock from "@/features/methodology/TableBlock.astro";
+import { formatInteger } from "@/lib/format";
+
+const stats = loadStats();
+const chi = chiSquareRows(stats);
+const top = chi[0];
+const second = chi[1];
+const topTest = stats.chi_square.find((t) => t.row === top?.variable);
+const residuals = topTest ? strongestResiduals(topTest, 4) : [];
+const nonNegligible = chi.filter((r) => r.effect !== "negligible");
+const age = stats.age_by_risk;
+const ageGroups = ageGroupRows(stats);
+const yearly = stats.yearly_counts;
+const yearlyAll = stats.yearly_counts_all_years;
+const newCases = stats.chi_square_new_cases.find((t) => t.row === top?.variable);
+const byYear = stats.risk_by_year;
+const yearTop = strongestResiduals(byYear, 1)[0];
+const ref2020 = yearlyAll.assumptions.residuals_by_year.find((r) => r.year === 2020)?.mean_abs_pearson ?? 0;
+const others = yearlyAll.assumptions.residuals_by_year.filter((r) => r.year !== 2020).map((r) => r.mean_abs_pearson);
+const scaleRows = [1, 2, 3, 4].map((df) => ({ df: df === 4 ? "4 o más" : String(df), ...effectScale(df) }));
+const description = `Cada prueba con los supuestos que se comprobaron antes de usarla, su resultado y el tamaño del efecto. Con ${formatInteger(stats.n)} casos casi todo sale «significativo»; lo que importa es cuánto.`;
+---
+
+<MethodologyLayout slug="estadistica" description={description}>
+  <Section id="lectura" title="Cómo leer los resultados">
+    <Prose>
+      <p>
+        Con cientos de miles de filas, hasta diferencias mínimas dan un valor p casi cero. Por eso cada prueba se acompaña
+        de un <strong>tamaño del efecto</strong> que dice cuánto se asocian las variables, y los valores p se ajustan con
+        el método de Holm para no sobrar «hallazgos» por hacer muchas pruebas a la vez (nivel de significancia
+        {" "}{formatDecimal(stats.alpha, 2)}). La variable que se explica es el nivel de riesgo valorado por el CEM.
+      </p>
+      <p>
+        Para tablas de contingencia se usa la V de Cramér con corrección de sesgo (Bergsma, 2013) y los umbrales de Cohen
+        ajustados por el menor número de categorías menos uno (df*):
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Umbrales del tamaño del efecto (V de Cramér)"
+      columns={[
+        { key: "df", label: "df*" },
+        { key: "small", label: "Pequeño desde", align: "right", format: dec(2) },
+        { key: "medium", label: "Mediano desde", align: "right", format: dec(2) },
+        { key: "large", label: "Grande desde", align: "right", format: dec(2) },
+      ]}
+      rows={scaleRows}
+      note="Por debajo del umbral pequeño el efecto es despreciable."
+    />
+  </Section>
+
+  <Section id="chi" title="Asociación con el nivel de riesgo (chi-cuadrado)">
+    <Prose>
+      <p>
+        {
+          top && second
+            ? `Todas las asociaciones son estadísticamente significativas, pero ${nonNegligible.length === chi.length ? "ninguna pasa de pequeña" : `solo ${nonNegligible.length} de ${chi.length} llegan al nivel pequeño`}. Las más fuertes son ${top.label.toLowerCase()} (V = ${formatDecimal(top.v, 3)}, efecto ${EFFECT_LABEL[top.effect]}) y ${second.label.toLowerCase()} (V = ${formatDecimal(second.v, 3)}, efecto ${EFFECT_LABEL[second.effect]}).`
+            : ""
+        }
+        Conocer una variable ayuda poco a anticipar el nivel de riesgo.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Pruebas de chi-cuadrado contra el nivel de riesgo, de mayor a menor efecto"
+      columns={[
+        { key: "label", label: "Variable" },
+        { key: "n", label: "Casos", align: "right", format: int },
+        { key: "chi2", label: "χ²", align: "right", format: dec(0) },
+        { key: "dof", label: "gl", align: "right", format: int },
+        { key: "v", label: "V de Cramér", align: "right", format: dec(3) },
+        { key: "effect", label: "Efecto", format: effect },
+        { key: "pAdjusted", label: "p (Holm)", align: "right", format: pval },
+        { key: "excluded", label: "Casos excluidos", align: "right", format: int },
+      ]}
+      rows={chi}
+      note="Los casos excluidos son los que tienen «No recogida en esta versión» o «Sin información» en esa variable y no pueden entrar en la tabla."
+    />
+    <AssumptionTable caption="Supuestos de las pruebas de chi-cuadrado" rows={chiSquareAssumptions(stats)} scopeLabel="Prueba" />
+    <Prose>
+      <h3>Dónde está la diferencia</h3>
+      <p>
+        Los residuos ajustados de cada celda indican qué combinaciones se alejan de lo esperado si no hubiera asociación
+        (se consideran notables por encima de {formatDecimal(topTest?.residuals.critical_z ?? 0, 2)} en valor absoluto, con corrección por el número de celdas).
+        En {top?.label.toLowerCase()}, las cuatro celdas más alejadas son:
+      </p>
+    </Prose>
+    <TableBlock
+      caption={`Celdas con mayor residuo ajustado: ${top?.label ?? ""} y nivel de riesgo`}
+      columns={[
+        { key: "row", label: top?.label ?? "" },
+        { key: "col", label: "Nivel de riesgo" },
+        { key: "observed", label: "Observado", align: "right", format: int },
+        { key: "expected", label: "Esperado", align: "right", format: dec(0) },
+        { key: "residual", label: "Residuo ajustado", align: "right", format: dec(1) },
+      ]}
+      rows={residuals}
+    />
+    {
+      newCases && top && (
+        <Prose>
+          <p>
+            Como comprobación, se repite la prueba de {top.label.toLowerCase()} solo con las atenciones nuevas
+            ({formatInteger(newCases.n)} casos), para quitar el efecto de las mujeres que vuelven al servicio: V = {formatDecimal(newCases.cramers_v, 3)}
+            (efecto {EFFECT_LABEL[newCases.effect]}), la misma lectura.
+          </p>
+        </Prose>
+      )
+    }
+  </Section>
+
+  <Section id="edad" title="Edad según el nivel de riesgo">
+    <Prose>
+      <p>
+        Se comparan las edades de los tres niveles. Se comprobó la normalidad y la igualdad de varianzas y, como se cumplen,
+        se usa ANOVA clásico; si no se cumplieran, correspondería la prueba de Welch o la de Kruskal–Wallis. Kruskal–Wallis
+        se calcula igual como contraste de robustez.
+      </p>
+      <p>
+        Resultado ({age.chosen_test.toUpperCase()}): estadístico {formatDecimal(age.primary.statistic, 0)}, p {formatPValue(age.p_adjusted)} (Holm), eta cuadrado
+        {" "}{formatDecimal(age.primary.eta_squared ?? 0, 4)}. Kruskal–Wallis coincide, con épsilon cuadrado {formatDecimal(age.kruskal.epsilon_squared, 4)} (efecto
+        {" "}{EFFECT_LABEL[age.kruskal.effect]}). Las diferencias entre pares son significativas (Dunn con Holm), pero de pocos años: el riesgo severo se
+        concentra algo más en edades menores.
+      </p>
+    </Prose>
+    <AssumptionTable caption="Supuestos de la comparación de edades" rows={ageAssumptions(stats)} scopeLabel="Grupo" />
+    <TableBlock
+      caption="Edad (años) por nivel de riesgo"
+      columns={[
+        { key: "group", label: "Nivel de riesgo" },
+        { key: "n", label: "Casos", align: "right", format: int },
+        { key: "mean", label: "Media", align: "right", format: dec(1) },
+        { key: "sd", label: "Desv. estándar", align: "right", format: dec(1) },
+        { key: "median", label: "Mediana", align: "right", format: dec(0) },
+        { key: "q1", label: "Q1", align: "right", format: dec(0) },
+        { key: "q3", label: "Q3", align: "right", format: dec(0) },
+      ]}
+      rows={ageGroups}
+    />
+  </Section>
+
+  <Section id="ordinal" title="Tendencia ordinal (tau-b de Kendall)">
+    <Prose>
+      <p>
+        El nivel educativo y el nivel de riesgo tienen orden, así que se mide si al subir uno tiende a subir o bajar el otro.
+        Se usa tau-b de Kendall porque admite empates (muchos casos comparten categoría). Un valor negativo indica que
+        a más educación o más edad, el riesgo valorado tiende a ser algo menor; en ambos casos el efecto es
+        {" "}{EFFECT_LABEL[ordinalRows(stats)[0]?.effect ?? "negligible"]}.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Correlación ordinal con el nivel de riesgo"
+      columns={[
+        { key: "variable", label: "Variable" },
+        { key: "n", label: "Casos", align: "right", format: int },
+        { key: "excluded", label: "Excluidos", align: "right", format: int },
+        { key: "tau", label: "tau-b", align: "right", format: dec(3) },
+        { key: "r", label: "r equivalente", align: "right", format: dec(3) },
+        { key: "effect", label: "Efecto", format: effect },
+        { key: "pAdjusted", label: "p (Holm)", align: "right", format: pval },
+      ]}
+      rows={ordinalRows(stats)}
+    />
+  </Section>
+
+  <Section id="anios" title="El riesgo a lo largo de los años">
+    <Prose>
+      <p>
+        ¿Cambió la composición por nivel de riesgo entre años? V = {formatDecimal(byYear.cramers_v, 3)} (efecto {EFFECT_LABEL[byYear.effect]}) con
+        {" "}{formatInteger(byYear.n)} casos. Hay diferencias, pero pequeñas; la celda más alejada de lo esperado es {yearTop?.col.toLowerCase()} en {yearTop?.row}
+        (residuo ajustado {formatDecimal(yearTop?.residual ?? 0, 1)}).
+      </p>
+    </Prose>
+  </Section>
+
+  <Section id="conteos" title="Casos por año (Poisson y binomial negativa)">
+    <Prose>
+      <p>
+        Para saber si el número de casos cambia de un año a otro se modelan los casos por mes, que son conteos. El primer
+        modelo es de Poisson, que supone que la varianza es igual a la media. Aquí la dispersión es {formatDecimal(yearly.assumptions.dispersion.value, 1)}, muy por encima
+        del límite de {formatDecimal(yearly.assumptions.dispersion.threshold, 1)}, así que se usa la <strong>binomial negativa</strong>, que admite más variación. El resultado se expresa
+        como razón de tasas (IRR) respecto del año de referencia: 1 significa igual número de casos.
+      </p>
+      <h3>Por qué 2020 queda fuera del modelo principal</h3>
+      <p>
+        Con 2020 incluido la dispersión llega a {formatDecimal(yearlyAll.assumptions.dispersion.value, 0)} y los residuos de 2020 siguen un patrón ordenado (promedio de |residuo|
+        {" "}{formatDecimal(ref2020, 1)} frente a {formatDecimal(Math.min(...others), 1)}–{formatDecimal(Math.max(...others), 1)} en los otros años): la cuarentena rompió la estacionalidad que comparten
+        los años. Como eso viola un supuesto del modelo, el análisis principal usa solo años completos ({yearly.years[0]}–{yearly.years.at(-1)}, referencia {yearly.reference_year}), y el modelo con
+        2020 queda como análisis de sensibilidad.
+      </p>
+    </Prose>
+    <AssumptionTable caption="Supuestos del modelo principal" rows={yearlyAssumptions(yearly)} scopeLabel="Datos" />
+    <TableBlock
+      caption={`Razón de tasas por año, modelo principal (referencia ${yearly.reference_year})`}
+      columns={[
+        { key: "year", label: "Año" },
+        { key: "cases", label: "Casos", align: "right", format: int },
+        { key: "irr", label: "IRR", align: "right", format: dec(3) },
+        { key: "interval", label: "IC 95 %", align: "right" },
+        { key: "p", label: "p", align: "right", format: orDash(pval) },
+      ]}
+      rows={yearlyCountRows(yearly).map((r) => ({ ...r, interval: r.low === null || r.high === null ? "—" : formatInterval(r.low, r.high) }))}
+      note={`Binomial negativa, ${yearly.observations} observaciones (mes × año), α = ${formatDecimal(yearly.alpha, 5)}. Un IC que contiene 1 no distingue el año de la referencia.`}
+    />
+    <AssumptionTable caption="Supuestos del análisis de sensibilidad con 2020" rows={yearlyAssumptions(yearlyAll)} scopeLabel="Datos" />
+    <TableBlock
+      caption={`Sensibilidad: con 2020 incluido (referencia ${yearlyAll.reference_year}, ${yearlyAll.months.length} meses con datos)`}
+      columns={[
+        { key: "year", label: "Año" },
+        { key: "cases", label: "Casos", align: "right", format: int },
+        { key: "irr", label: "IRR", align: "right", format: dec(3) },
+        { key: "interval", label: "IC 95 %", align: "right" },
+        { key: "p", label: "p", align: "right", format: orDash(pval) },
+      ]}
+      rows={yearlyCountRows(yearlyAll).map((r) => ({ ...r, interval: r.low === null || r.high === null ? "—" : formatInterval(r.low, r.high) }))}
+      note="Solo los meses con datos en 2020. Los intervalos son mucho más anchos: el modelo ya no describe bien los datos."
+    />
+  </Section>
+</MethodologyLayout>

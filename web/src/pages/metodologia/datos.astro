@@ -1,0 +1,239 @@
+---
+import { loadCubeBase, loadManifest } from "@/data/artifacts";
+import { NOT_COLLECTED, UNKNOWN } from "@/data/constants";
+import { int, pct } from "@/features/methodology/cells";
+import {
+  caseVariantRows,
+  departmentGaps,
+  duplicateSummary,
+  lowestMonths,
+  monthCoverage,
+  monthlyComparison,
+  sentinelPivot,
+  sourceFacts,
+} from "@/features/methodology/datos";
+import { labelOf } from "@/features/methodology/labels";
+import { loadCleaning, loadQuality } from "@/features/methodology/load";
+import MethodologyLayout from "@/features/methodology/MethodologyLayout.astro";
+import Prose from "@/features/methodology/Prose.astro";
+import Section from "@/features/methodology/Section.astro";
+import TableBlock from "@/features/methodology/TableBlock.astro";
+import { formatInteger, formatMonthRange, formatMonthYear, formatPercent } from "@/lib/format";
+
+const quality = loadQuality();
+const cleaning = loadCleaning();
+const manifest = loadManifest();
+const cube = loadCubeBase();
+
+const facts = sourceFacts(quality, cleaning);
+const coverage = monthCoverage(manifest);
+const incomplete = coverage.filter((c) => c.missing.length > 0);
+const comparison = monthlyComparison(cube, manifest, 2020, 2021);
+const low = lowestMonths(comparison, 3);
+const lowRows = comparison.filter((r) => low.includes(r.month));
+const gaps = departmentGaps(cube, 2020, 2021, low, 5);
+const sentinels = sentinelPivot(quality);
+const years = coverage.map((c) => c.year);
+const duplicates = duplicateSummary(quality);
+const variants = caseVariantRows(quality);
+const emptyColumns = Object.entries(quality.null_counts).filter(([, n]) => n > 0);
+const consistency = quality.consistency;
+const first = quality.date_range[0].slice(0, 4);
+const last = quality.date_range[1].slice(0, 4);
+const month = (m: number) => formatMonthYear(2020, m).replace(" 2020", "");
+const shareRange = `${formatPercent(Math.min(...lowRows.map((r) => r.share)))} y ${formatPercent(Math.max(...lowRows.map((r) => r.share)))}`;
+const description = `De dónde salen los datos, cómo se cargó el archivo y qué se encontró al revisar errores y datos faltantes.`;
+const stages = [
+  { stage: "Todo el proceso", command: "uv run python -m cem.pipeline", output: "Ejecuta las etapas siguientes en orden." },
+  { stage: "ingest", command: "uv run python -m cem.pipeline ingest", output: "Excel → Parquet y reportes de calidad y limpieza." },
+  { stage: "stats", command: "uv run python -m cem.pipeline stats", output: "Pruebas estadísticas con sus supuestos." },
+  { stage: "models", command: "uv run python -m cem.pipeline models", output: "Comparación de KNN con los demás modelos." },
+  { stage: "export", command: "uv run python -m cem.pipeline export", output: "Agregados JSON que lee este sitio." },
+];
+---
+
+<MethodologyLayout slug="datos" description={description}>
+  <Section id="carga" title="Del Excel a Parquet">
+    <Prose>
+      <p>
+        La fuente es el archivo <code>Violencia_cem.xlsx</code> (hoja «Base de violencia»): {formatInteger(facts.rows)} filas y
+        {" "}{facts.columns} columnas, con atenciones registradas entre {first} y {last}. El archivo original no se modifica
+        nunca.
+      </p>
+      <p>
+        El Excel es demasiado pesado para trabajarlo directamente, así que un programa en Python lo convierte una vez a
+        Parquet, un formato columnar comprimido y mucho más rápido de leer. Desde ahí se calculan las revisiones de calidad,
+        las pruebas estadísticas y los modelos. Cada fila es una atención y cuenta como un caso; los totales suman la
+        columna de casos y no cuentan filas.
+      </p>
+      <p>
+        El sitio no tiene servidor ni base de datos: el programa deja archivos JSON con resultados agregados y las páginas se
+        generan con ellos al construir el sitio. Nunca se publican registros individuales. Si un archivo no cumple el formato
+        esperado, la construcción falla en vez de mostrar cifras dudosas.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Etapas del proceso (se ejecutan desde la carpeta analysis/)"
+      columns={[
+        { key: "stage", label: "Etapa" },
+        { key: "command", label: "Comando" },
+        { key: "output", label: "Qué produce" },
+      ]}
+      rows={stages}
+    />
+  </Section>
+
+  <Section id="revision" title="Qué se revisó">
+    <Prose>
+      <p>
+        Antes de cualquier análisis se revisaron los valores vacíos, las columnas constantes, los duplicados, las
+        variantes de escritura y la coherencia entre columnas. Nada se borró ni se corrigió sin dejar registro: tras la
+        limpieza quedan {formatInteger(facts.rowsAfterCleaning)} filas, las mismas de la carga.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Resultados de la revisión"
+      columns={[
+        { key: "check", label: "Revisión" },
+        { key: "result", label: "Resultado" },
+        { key: "decision", label: "Decisión" },
+      ]}
+      rows={[
+        ...emptyColumns.map(([column, n]) => ({
+          check: `Valores vacíos en «${labelOf(column)}»`,
+          result: `${formatInteger(n)} de ${formatInteger(quality.rows)} filas (${formatPercent(n / quality.rows, 3)})`,
+          decision: "Es la única columna con vacíos; se elimina.",
+        })),
+        {
+          check: "Columnas constantes",
+          result: quality.constant_columns.map(labelOf).join(", "),
+          decision: "No distinguen casos; se eliminan.",
+        },
+        {
+          check: "Filas duplicadas exactas",
+          result: `${formatInteger(duplicates.rows)} filas en ${formatInteger(duplicates.groups)} grupos (${formatPercent(duplicates.share, 1)})`,
+          decision: "Se conservan: sin identificador de persona pueden ser mujeres distintas.",
+        },
+        {
+          check: "Fecha frente a año y mes",
+          result: `${formatInteger(consistency.date_year_mismatch)} y ${formatInteger(consistency.date_month_mismatch)} filas que no coinciden`,
+          decision: "Coherente.",
+        },
+        {
+          check: "Edad frente a grupo de edad",
+          result: `${formatInteger(consistency.age_group_mismatch)} filas que no coinciden`,
+          decision: "Coherente.",
+        },
+        {
+          check: "Edades atípicas",
+          result: `${formatInteger(consistency.age_zero)} con edad 0 y ${formatInteger(consistency.age_100_plus)} con 100 años o más`,
+          decision: "Se conservan y se señalan.",
+        },
+      ]}
+    />
+    <TableBlock
+      caption="Variantes de mayúsculas en una misma categoría"
+      columns={[
+        { key: "label", label: "Columna" },
+        { key: "variant", label: "Escritura distinta" },
+        { key: "count", label: "Casos", align: "right", format: int },
+        { key: "preferred", label: "Se unifica a" },
+        { key: "preferredCount", label: "Casos", align: "right", format: int },
+      ]}
+      rows={variants.map((v) => ({ ...v, label: labelOf(v.column) }))}
+      note="Es la misma categoría escrita con otras mayúsculas, que aparece cuando cambió la ficha. Se unifica a la escritura más frecuente."
+    />
+  </Section>
+
+  <Section id="faltantes" title="Datos faltantes y desconocidos">
+    <Prose>
+      <p>
+        Casi no hay celdas vacías: los datos faltantes vienen marcados con un texto. «{UNKNOWN}» significa que la ficha
+        se llenó sin ese dato; «{NOT_COLLECTED}» significa que la ficha de ese período no tenía la pregunta. La primera se
+        muestra como categoría propia y la segunda no se imputa ni se compara con períodos que sí la recogían.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Casos con marcador de dato faltante, por año"
+      columns={[
+        { key: "label", label: "Columna" },
+        { key: "sentinel", label: "Marcador" },
+        ...years.map((y) => ({ key: `y${y}`, label: String(y), align: "right" as const, format: int })),
+        { key: "total", label: "Total", align: "right", format: int },
+      ]}
+      rows={sentinels.map((s) => ({
+        label: labelOf(s.column),
+        sentinel: s.sentinel,
+        total: s.total,
+        ...Object.fromEntries(years.map((y) => [`y${y}`, s.byYear[y] ?? 0])),
+      }))}
+      note="Un cero significa que ese año no hay filas con el marcador."
+    />
+    <TableBlock
+      caption="Denuncia previa y medida de protección previa"
+      columns={[
+        { key: "prior_complaint", label: "Denuncia previa" },
+        { key: "prior_protection", label: "Medida de protección previa" },
+        { key: "count", label: "Casos", align: "right", format: int },
+      ]}
+      rows={quality.crosstabs.prior_complaint_x_prior_protection}
+      note="Sin denuncia previa casi todos los casos figuran como «Sin información» en la medida de protección: no es un dato perdido, es que no puede existir. Por eso se recodifica como «No aplica» (véase Preparación)."
+    />
+  </Section>
+
+  <Section id="meses" title="Meses con datos por año">
+    <Prose>
+      <p>
+        {
+          incomplete.length === 0
+            ? "Todos los años tienen los doce meses."
+            : `${incomplete.map((c) => `${c.year} no tiene registros de ${formatMonthRange(c.missing)}`).join("; ")}. Los demás años están completos. Por eso las comparaciones entre años usan solo los meses presentes en todos los años comparados.`
+        }
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Meses con datos por año"
+      columns={[
+        { key: "year", label: "Año" },
+        { key: "present", label: "Meses con datos" },
+        { key: "missing", label: "Meses sin registros" },
+      ]}
+      rows={coverage.map((c) => ({
+        year: c.year,
+        present: formatMonthRange(c.present),
+        missing: c.missing.length ? formatMonthRange(c.missing) : "ninguno",
+      }))}
+    />
+    <Prose>
+      <h3>Los meses con datos de {month(low[0] ?? 7)} a {month(low.at(-1) ?? 9)} de 2020 son muy bajos</h3>
+      <p>
+        Aun en los meses que sí tienen datos, 2020 no es normal: en {formatMonthRange(low)} de 2020 se registró entre
+        {" "}{shareRange} de lo que se registró en los mismos meses de 2021. Es coherente con el efecto de la cuarentena sobre
+        el servicio, pero la base no permite separar menos casos reales de menos registro. Por eso 2020 se trata como año
+        parcial y el modelo de conteos anuales usa solo los años completos.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Casos nacionales por mes: 2020 frente a 2021"
+      columns={[
+        { key: "label", label: "Mes" },
+        { key: "cases", label: "2020", align: "right", format: int },
+        { key: "baseCases", label: "2021", align: "right", format: int },
+        { key: "share", label: "2020 como % de 2021", align: "right", format: pct(0) },
+      ]}
+      rows={comparison.map((r) => ({ ...r, label: month(r.month) }))}
+      note={`Meses más bajos de 2020: ${formatMonthRange(low)}. Los meses sin registros (${formatMonthRange(coverage[0]?.missing ?? [])}) no aparecen.`}
+    />
+    <TableBlock
+      caption={`Departamentos con menor registro en ${formatMonthRange(low)} de 2020`}
+      columns={[
+        { key: "department", label: "Departamento" },
+        { key: "cases", label: "2020", align: "right", format: int },
+        { key: "baseCases", label: "2021", align: "right", format: int },
+        { key: "share", label: "2020 como % de 2021", align: "right", format: pct(0) },
+      ]}
+      rows={gaps}
+      note="Casos de los tres meses sumados. La caída no fue pareja: en algunos departamentos el registro casi se detuvo."
+    />
+  </Section>
+</MethodologyLayout>

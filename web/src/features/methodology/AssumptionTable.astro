@@ -1,0 +1,51 @@
+---
+import { Check, CircleHelp, X } from "lucide-react";
+import type { AssumptionRow } from "./assumptions";
+
+interface Props {
+  caption: string;
+  rows: AssumptionRow[];
+  scopeLabel?: string;
+}
+const { caption, rows, scopeLabel = "Aplica a" } = Astro.props;
+---
+
+<figure class="min-w-0 rounded-card border border-line bg-surface">
+  <figcaption class="px-4 pt-3 text-sm font-semibold text-ink">{caption}</figcaption>
+  <div class="px-2 pt-2 pb-2">
+    <div class="max-w-full overflow-x-auto" tabindex="0" role="group" aria-label={`Tabla: ${caption}`}>
+      <table class="w-full border-collapse text-[13px] text-ink">
+        <caption class="sr-only">{caption}</caption>
+        <thead>
+          <tr class="border-b border-line-strong text-left text-ink-muted">
+            <th scope="col" class="px-2 py-1.5 font-medium">{scopeLabel}</th>
+            <th scope="col" class="px-2 py-1.5 font-medium">Supuesto</th>
+            <th scope="col" class="px-2 py-1.5 font-medium">Criterio</th>
+            <th scope="col" class="px-2 py-1.5 font-medium">Valor observado</th>
+            <th scope="col" class="px-2 py-1.5 font-medium">Resultado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((r) => (
+              <tr class="border-b border-line align-top last:border-0">
+                <td class="px-2 py-1.5">{r.scope}</td>
+                <td class="px-2 py-1.5">{r.assumption}</td>
+                <td class="px-2 py-1.5 text-ink-muted">{r.criterion}</td>
+                <td class="px-2 py-1.5 tabular-nums">{r.observed}</td>
+                <td class="px-2 py-1.5 font-medium whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1">
+                    {r.passes === true && <Check aria-hidden size={14} strokeWidth={2.25} />}
+                    {r.passes === false && <X aria-hidden size={14} strokeWidth={2.25} />}
+                    {r.passes === null && <CircleHelp aria-hidden size={14} strokeWidth={2.25} />}
+                    {r.passes === true ? "Cumple" : r.passes === false ? "No cumple" : (r.unknownLabel ?? "No verificable")}
+                  </span>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</figure>

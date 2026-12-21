@@ -6,10 +6,13 @@ export const SITE = {
 } as const;
 
 // Pages are added here as each section ships.
-export const NAVIGATION = [
+// `section` marks an entry as current for every page under that path prefix.
+export type NavItem = { href: string; label: string; section?: string };
+export const NAVIGATION: readonly NavItem[] = [
   { href: "/", label: "Panel" },
   { href: "/comparar", label: "Comparar" },
-] as const;
+  { href: "/metodologia/datos", label: "Metodología", section: "/metodologia" },
+];
 
 export const HELPLINE = {
   number: "100",

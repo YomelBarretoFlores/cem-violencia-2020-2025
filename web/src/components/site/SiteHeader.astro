@@ -1,11 +1,13 @@
 ---
 import { Phone } from "lucide-react";
-import { HELPLINE, NAVIGATION, SITE } from "@/config/site";
+import { HELPLINE, NAVIGATION, SITE, type NavItem } from "@/config/site";
 
 interface Props {
   current: string;
 }
 const { current } = Astro.props;
+const isCurrent = ({ href, section }: NavItem) =>
+  href === current || (section !== undefined && (current === section || current.startsWith(`${section}/`)));
 ---
 
 <header class="border-b border-line bg-surface">
@@ -14,18 +16,18 @@ const { current } = Astro.props;
       <span class="block text-sm font-semibold text-ink">{SITE.title}</span>
       <span class="block text-xs text-ink-subtle">{SITE.subtitle}</span>
     </a>
-    <div class="flex items-center gap-4">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <nav aria-label="Secciones">
-        <ul class="flex gap-1">
+        <ul class="flex flex-wrap gap-1">
           {
-            NAVIGATION.map(({ href, label }) => (
+            NAVIGATION.map((item) => (
               <li>
                 <a
-                  href={href}
-                  aria-current={href === current ? "page" : undefined}
+                  href={item.href}
+                  aria-current={isCurrent(item) ? "page" : undefined}
                   class="rounded-md px-2.5 py-1.5 text-sm text-ink-muted hover:bg-page hover:text-ink aria-[current=page]:bg-page aria-[current=page]:font-medium aria-[current=page]:text-ink"
                 >
-                  {label}
+                  {item.label}
                 </a>
               </li>
             ))

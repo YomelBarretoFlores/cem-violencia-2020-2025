@@ -1,0 +1,130 @@
+---
+import { loadFormsCube, loadManifest } from "@/data/artifacts";
+import { NOT_COLLECTED, UNKNOWN } from "@/data/constants";
+import { sumCases } from "@/domain";
+import { int, pct } from "@/features/methodology/cells";
+import { loadCleaning, loadModels, loadQuality } from "@/features/methodology/load";
+import MethodologyLayout from "@/features/methodology/MethodologyLayout.astro";
+import { categoryCountRows, droppedColumnRows, recodingRows, sentinelSpan, unknownPolicy } from "@/features/methodology/preparacion";
+import Prose from "@/features/methodology/Prose.astro";
+import Section from "@/features/methodology/Section.astro";
+import TableBlock from "@/features/methodology/TableBlock.astro";
+import { formatInteger, formatPercent } from "@/lib/format";
+
+const quality = loadQuality();
+const cleaning = loadCleaning();
+const models = loadModels();
+const manifest = loadManifest();
+const forms = await loadFormsCube();
+
+const dropped = droppedColumnRows(cleaning);
+const recodings = recodingRows(cleaning);
+const categories = categoryCountRows(quality, cleaning);
+const policy = unknownPolicy(quality, models);
+const modality = sentinelSpan(quality, "violence_modality", NOT_COLLECTED);
+const disability = sentinelSpan(quality, "disability", UNKNOWN);
+const formCount = (forms.values.aggression_form ?? []).length;
+const formCases = sumCases(forms.rows);
+const description =
+  "Qué se cambió en la base antes de analizarla, por qué y a cuántos registros afectó. Ninguna cifra pública se imputa.";
+---
+
+<MethodologyLayout slug="preparacion" description={description}>
+  <Section id="principios" title="Principios">
+    <Prose>
+      <p>
+        La limpieza sigue tres reglas: no se pierde ningún caso, no se inventa ningún dato y todo cambio se cuenta. Antes
+        y después de limpiar la base tiene {formatInteger(cleaning.rows_before)} filas y {formatInteger(cleaning.cases_after)}
+        casos{cleaning.rows_before === cleaning.rows_after && cleaning.cases_before === cleaning.cases_after ? ": no se elimina ninguna fila" : ""}.
+        Los totales de todo el sitio ({formatInteger(manifest.total_cases)} casos) suman la columna de casos.
+      </p>
+    </Prose>
+  </Section>
+
+  <Section id="columnas" title="Columnas eliminadas">
+    <TableBlock
+      caption="Columnas que no pasan a la base limpia"
+      columns={[
+        { key: "label", label: "Columna" },
+        { key: "reason", label: "Motivo" },
+      ]}
+      rows={dropped}
+    />
+  </Section>
+
+  <Section id="recodificaciones" title="Recodificaciones">
+    <Prose>
+      <p>
+        Solo se cambian valores cuando la información sigue siendo la misma o cuando el dato no existe por diseño de la
+        ficha. La tabla indica cuántas filas toca cada regla.
+      </p>
+    </Prose>
+    <TableBlock
+      caption="Valores recodificados"
+      columns={[
+        { key: "label", label: "Columna" },
+        { key: "rule", label: "Qué se hace" },
+        { key: "rows", label: "Filas", align: "right", format: int },
+        { key: "share", label: "% de la base", align: "right", format: pct(1) },
+      ]}
+      rows={recodings}
+    />
+    <TableBlock
+      caption="Número de categorías antes y después"
+      columns={[
+        { key: "label", label: "Columna" },
+        { key: "before", label: "Antes", align: "right", format: int },
+        { key: "after", label: "Después", align: "right", format: int },
+      ]}
+      rows={categories}
+      note="Solo aparecen las columnas cuyo número de categorías cambió. Al unificar variantes baja el número; en medida de protección previa sube porque se añade «No aplica»."
+    />
+  </Section>
+
+  <Section id="formas" title="Formas de agresión">
+    <Prose>
+      <p>
+        En la base original una atención puede registrar varias formas de agresión en una sola celda. Se separan en una
+        lista: hay {formCount} formas distintas, y una atención sin ninguna marcada queda con la lista vacía. Como una
+        atención puede sumar varias formas, la suma de casos por forma ({formatInteger(formCases)}) supera el total de casos
+        ({formatInteger(manifest.total_cases)}); por eso esas cifras se rotulan como «casos con la forma» y no se suman entre sí.
+      </p>
+    </Prose>
+  </Section>
+
+  <Section id="imputacion" title="Datos desconocidos: sin imputación">
+    <Prose>
+      <p>
+        En las cifras públicas no se rellena ningún dato. «{UNKNOWN}» se muestra como una categoría más y «{NOT_COLLECTED}»
+        se excluye de las comparaciones que cruzan el período en que no se preguntaba.
+      </p>
+      <ul>
+        <li>
+          Departamento: {formatInteger(policy.unknownDepartment)} casos sin departamento. Siguen en los totales nacionales, pero
+          quedan fuera de las tasas por departamento.
+        </li>
+        {
+          modality && (
+            <li>
+              Modalidad de violencia: no se recogía en {formatInteger(modality.cases)} casos de {modality.firstYear} a {modality.lastYear}.
+            </li>
+          )
+        }
+        {
+          disability && (
+            <li>
+              Discapacidad: sin ninguna respuesta en {formatInteger(disability.cases)} casos de {disability.firstYear} a {disability.lastYear};
+              pasan a «{NOT_COLLECTED}».
+            </li>
+          )
+        }
+        <li>
+          Modelos: {formatInteger(policy.modelRowsWithSentinel)} de {formatInteger(policy.modelRows)} filas
+          ({formatPercent(policy.modelShare, 3)}) tienen algún valor desconocido. Es tan poco que no hace falta imputar; se
+          mantiene como categoría propia. Si alguna vez se imputara, se haría dentro del modelo, ajustado solo con los datos
+          de entrenamiento de cada partición, para no filtrar información de la prueba.
+        </li>
+      </ul>
+    </Prose>
+  </Section>
+</MethodologyLayout>

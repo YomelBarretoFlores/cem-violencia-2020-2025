@@ -1,0 +1,24 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import SideNav from "./SideNav.astro";
+import { METHODOLOGY_PAGES, type MethodologySlug } from "./pages";
+
+interface Props {
+  slug: MethodologySlug;
+  description: string;
+}
+const { slug, description } = Astro.props;
+const page = METHODOLOGY_PAGES.find((p) => p.slug === slug);
+if (!page) throw new Error(`Unknown methodology page "${slug}"`);
+---
+
+<BaseLayout title={`Metodología: ${page.label}`} description={description}>
+  <div class="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
+    <SideNav current={slug} />
+    <article class="min-w-0 pb-4">
+      <h1 class="text-xl font-semibold text-ink">{page.title}</h1>
+      <p class="mt-2 max-w-[72ch] text-sm leading-6 text-ink-muted">{description}</p>
+      <slot />
+    </article>
+  </div>
+</BaseLayout>
