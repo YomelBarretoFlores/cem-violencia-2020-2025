@@ -14,7 +14,7 @@ Branch: `feat/web-premium` (from `main` 2ff6844) · Delivery: ask-on-risk · Run
 
 - [x] T1 S1,S4 — visual system: tokens (radius, elevation, crosshair page texture, signal accent #b4532a), Card/Stat/KPI with icon chips and units, count-up numbers, enter motion, header nav — inline — d726257
 - [x] T2 S1,S4 — charts: area line chart with draw-in, filled lettered markers, end dot; bar grow transitions; map hover/selected styling; Sparkline — delegated (parallel with T1/T3, disjoint surface `src/components/charts/**`) — d726257
-- [x] T3 S2,S3 — `/explorar` page with map + selection column layout, `/` short cover with entry cards, redirect of old param links, rate meaning text, e2e routes — inline — see last commit
+- [x] T3 S2,S3 — `/explorar` page with map + selection column layout, `/` short cover with entry cards, redirect of old param links, rate meaning text, e2e routes — inline — 0f8ffe5
 - [ ] T4 — seam check, visual review desktop/mobile, Lighthouse, merge + deploy after user decision — inline
 
 ## Log
