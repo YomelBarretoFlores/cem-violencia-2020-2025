@@ -3,11 +3,15 @@ import { BarList, ChartFrame, DataTable, StackedBarChart } from "@/components/ch
 import { loadBreakdownCube, loadFormsCube, type BreakdownName } from "@/data/artifacts";
 import { RISK_LEVELS } from "@/data/constants";
 import type { Cube } from "@/data/schemas";
-import { distribution, type Selection } from "@/domain";
+import { distribution, type DistributionRow, type Selection } from "@/domain";
 import { formatInteger, formatPercent } from "@/lib/format";
 import { RISK_COLORS } from "@/styles/palette";
+import { ageFinding, bondFinding, formsFinding, typeRiskFinding } from "./findings";
 import { useCube } from "./useCube";
 import type { DashboardView } from "./viewModel";
+
+// Lists show the top few by default; the table view keeps every row.
+const LIST_LIMIT = 5;
 
 const casesColumns = (label: string) => [
   { key: "label", label },
@@ -16,16 +20,18 @@ const casesColumns = (label: string) => [
 ];
 
 
-function Pending({ state }: { state: "loading" | "error" }) {
+function Empty({ error }: { error: boolean }) {
   return (
     <p role="status" className="py-8 text-center text-xs text-ink-subtle">
-      {state === "loading" ? "Cargando datos…" : "No se pudieron cargar los datos."}
+      {error ? "No se pudieron cargar los datos." : "No hay casos registrados con esta selección."}
     </p>
   );
 }
 
-function BreakdownCard({ title, description, dimension, load, selection, maxItems, total, note }: {
+function BreakdownCard({ title, kicker, finding, description, dimension, load, selection, maxItems, total, note }: {
   title: string;
+  kicker: string;
+  finding: (rows: DistributionRow[]) => string | null;
   description: string;
   dimension: string;
   load: () => Promise<Cube>;
@@ -35,29 +41,37 @@ function BreakdownCard({ title, description, dimension, load, selection, maxItem
   note?: string;
 }) {
   const state = useCube(load);
-  if (state.status !== "ready") {
+  if (state.status === "loading") {
+    return <ChartFrame title={title} kicker={kicker} description={description} table={null} loading minHeight={200}>{null}</ChartFrame>;
+  }
+  if (state.status === "error") {
     return (
-      <ChartFrame title={title} description={description} table={null}>
-        <Pending state={state.status} />
+      <ChartFrame title={title} kicker={kicker} description={description} table={null}>
+        <Empty error />
       </ChartFrame>
     );
   }
   const items = distribution(state.cube, selection, dimension, total);
-  const shown = [...items].sort((a, b) => b.cases - a.cases).slice(0, maxItems);
+  const shown = items.slice(0, maxItems);
+  const headline = finding(items);
   return (
     <ChartFrame
-      title={title}
+      title={headline ?? title}
+      kicker={kicker}
+      finding={headline !== null}
       description={description}
       table={<DataTable caption={title} columns={casesColumns(title)} rows={shown} />}
     >
       {items.length === 0 ? (
-        <Pending state="error" />
+        <Empty error={false} />
       ) : (
         <BarList
           ariaLabel={title}
           items={items.map((i) => ({ label: i.label, value: i.cases, note: formatPercent(i.share) }))}
           formatValue={formatInteger}
           maxItems={maxItems}
+          accent="first"
+          limit={LIST_LIMIT}
         />
       )}
       {note && <p className="mt-2 text-xs text-ink-subtle">{note}</p>}
@@ -76,11 +90,15 @@ export function Breakdowns({ view, selection }: { view: DashboardView; selection
     .map((c) => ({ ...c, total: RISK_LEVELS.reduce((s, r) => s + c.values[r], 0) }))
     .filter((c) => c.total > 0);
 
+  const riskHeadline = typeRiskFinding(typeRows);
+
   return (
     <>
       <div className="md:col-span-6 lg:col-span-4 [&>section]:h-full">
         <ChartFrame
-          title="Tipo de violencia y nivel de riesgo"
+          title={riskHeadline ?? "Tipo de violencia y nivel de riesgo"}
+          kicker="Tipo de violencia y riesgo"
+          finding={riskHeadline !== null}
           description="Proporción de cada nivel de riesgo dentro de cada tipo."
           table={
             <DataTable
@@ -105,6 +123,8 @@ export function Breakdowns({ view, selection }: { view: DashboardView; selection
       <div className="md:col-span-6 lg:col-span-4 [&>section]:h-full">
         <BreakdownCard
           title="Grupo de edad"
+          kicker="Grupo de edad"
+          finding={ageFinding}
           description="Edad de la mujer atendida."
           dimension="age_group"
           load={loadAge}
@@ -114,6 +134,8 @@ export function Breakdowns({ view, selection }: { view: DashboardView; selection
       <div className="md:col-span-12 lg:col-span-4 [&>section]:h-full">
         <BreakdownCard
           title="Vínculo con la persona agresora"
+          kicker="Vínculo con la persona agresora"
+          finding={bondFinding}
           description="Relación declarada en la atención."
           dimension="aggressor_bond"
           load={loadBond}
@@ -123,6 +145,8 @@ export function Breakdowns({ view, selection }: { view: DashboardView; selection
       <div className="md:col-span-12 [&>section]:h-full">
         <BreakdownCard
           title="Formas de agresión más frecuentes"
+          kicker="Formas de agresión"
+          finding={formsFinding}
           description="Las 10 formas registradas con más casos."
           dimension="aggression_form"
           load={loadForms}

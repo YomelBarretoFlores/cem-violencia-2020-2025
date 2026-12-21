@@ -8,7 +8,9 @@ const open = async (page: Page, url: string) => {
 
 const kpi = (page: Page, label: string) =>
   page.getByRole("region", { name: "Indicadores" }).locator("dl").filter({ hasText: label });
-const mapGroup = (page: Page) => page.getByRole("group", { name: "Mapa del Perú por departamento" });
+// Scoped to the explorer card: the page may show other maps (data story).
+const mapGroup = (page: Page) =>
+  page.locator('[data-report="map"]').getByRole("group", { name: "Mapa del Perú por departamento" });
 const department = (page: Page, name: string) => mapGroup(page).getByRole("button", { name: new RegExp(`^${name}:`) });
 
 test("selecting a department on the map filters the dashboard and toggles off", async ({ page }) => {
@@ -21,7 +23,7 @@ test("selecting a department on the map filters the dashboard and toggles off", 
   await expect(page).toHaveURL(/departamento=Ayacucho/);
   await expect(department(page, "Ayacucho")).toHaveAttribute("aria-pressed", "true");
   await expect(kpi(page, "Casos atendidos")).not.toContainText("141,808");
-  const panel = page.getByRole("region", { name: "Ayacucho" });
+  const panel = page.getByRole("region", { name: "Ayacucho", exact: true });
   await expect(panel).toContainText("Ayacucho registra");
   await expect(panel).toContainText("veces la tasa nacional");
 
@@ -40,23 +42,23 @@ test("the ranked list selects a department too", async ({ page }) => {
 
 test("the ring around the smallest department is clickable", async ({ page }) => {
   await open(page, "/");
-  await page.locator("[data-hit]").first().click();
+  await page.locator('[data-report="map"] [data-hit]').first().click();
   await expect(page).toHaveURL(/departamento=Callao/);
 });
 
 test("keyboard users reach the map departments with Tab", async ({ page }) => {
   await open(page, "/");
-  const card = page.getByRole("region", { name: "Casos por 100,000 mujeres según departamento" });
+  const card = page.locator('[data-report="map"]');
   await card.getByRole("button", { name: "Ver tabla" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toHaveAttribute("role", "button");
   await expect(page.locator(":focus")).toHaveAttribute("aria-label", /casos por 100,000 mujeres$/);
-  await expect(page.getByRole("status").filter({ hasText: "casos por 100,000 mujeres" })).toBeVisible();
+  await expect(card.getByRole("status").filter({ hasText: "casos por 100,000 mujeres" })).toBeVisible();
 });
 
 test("the map can be read as a table and says which year it shows", async ({ page }) => {
   await open(page, "/?anio=todos");
-  const card = page.getByRole("region", { name: "Casos por 100,000 mujeres según departamento" });
+  const card = page.locator('[data-report="map"]');
   await expect(card).toContainText("último año disponible");
   await card.getByRole("button", { name: "Ver tabla" }).click();
   await expect(card.getByRole("table")).toContainText("Ayacucho");

@@ -72,18 +72,21 @@ export function ReportActions({ data, selection, findSvg }: ReportActionsProps) 
   }
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-      <p role="status" className="text-xs text-ink-subtle sm:mr-2">
+    <section aria-label="Descargas" className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center">
+      <h2 className="text-caption font-semibold tracking-wide text-ink-subtle uppercase sm:mr-auto">Descargas</h2>
+      <p role="status" className="text-caption text-ink-subtle sm:mr-2">
         {MESSAGES[status]}
       </p>
-      <Button onClick={downloadPdf} disabled={status === "working"} className="w-full sm:w-auto">
-        <FileDown aria-hidden className="size-4" />
-        Descargar reporte (PDF)
-      </Button>
-      <Button onClick={downloadCsv} className="w-full sm:w-auto">
-        <Sheet aria-hidden className="size-4" />
-        Descargar datos (CSV)
-      </Button>
-    </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button size="sm" onClick={downloadPdf} disabled={status === "working"}>
+          <FileDown aria-hidden className="size-4" />
+          Descargar reporte (PDF)
+        </Button>
+        <Button size="sm" onClick={downloadCsv}>
+          <Sheet aria-hidden className="size-4" />
+          Descargar datos (CSV)
+        </Button>
+      </div>
+    </section>
   );
 }

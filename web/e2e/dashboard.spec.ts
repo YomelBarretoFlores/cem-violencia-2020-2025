@@ -6,23 +6,38 @@ const open = async (page: Page, url: string) => {
   await page.locator("astro-island:not([ssr])").first().waitFor({ state: "attached" });
 };
 
+// Below lg the four questions live in a drawer behind the "Filtros" button.
+const filtersButton = (page: Page) => page.getByRole("button", { name: /^Filtros/ });
+
+async function chooseFilter(page: Page, question: string, value: string) {
+  if (!(await filtersButton(page).isVisible())) {
+    await page.getByRole("combobox", { name: question }).selectOption(value);
+    return;
+  }
+  await filtersButton(page).click();
+  const dialog = page.getByRole("dialog", { name: "Filtros" });
+  await dialog.getByRole("combobox", { name: question }).selectOption(value);
+  await dialog.getByRole("button", { name: "Aplicar" }).click();
+}
+
 const kpi = (page: Page, label: string) =>
   page.getByRole("region", { name: "Indicadores" }).locator("dl").filter({ hasText: label });
 
 test("defaults to the latest year for the whole country", async ({ page }) => {
   await open(page, "/");
-  await expect(page.getByLabel("Año", { exact: true })).toHaveValue("2025");
+  if (await filtersButton(page).isVisible()) await expect(filtersButton(page)).toHaveAccessibleName("Filtros");
+  else await expect(page.getByRole("combobox", { name: "¿Qué año?" })).toHaveValue("2025");
   await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
 });
 
 test("a filter changes the figures and the shareable URL", async ({ page }) => {
   await open(page, "/");
-  await page.getByLabel("Departamento", { exact: true }).selectOption("Cusco");
+  await chooseFilter(page, "¿Dónde?", "Cusco");
   await expect(page).toHaveURL(/departamento=Cusco/);
   // Cross-checked against data/processed/clean.parquet.
   await expect(kpi(page, "Casos atendidos")).toContainText("9,190");
   await expect(kpi(page, "Con riesgo severo")).toContainText("17%");
-  await expect(page.getByRole("region", { name: "En pocas palabras" })).toContainText("en 2025 en Cusco");
+  await expect(page.getByRole("region", { name: "Lo destacado de tu selección" })).toContainText("en 2025 en Cusco");
 
   await page.getByRole("button", { name: "Quitar Cusco" }).click();
   await expect(page).not.toHaveURL(/departamento/);
@@ -30,7 +45,9 @@ test("a filter changes the figures and the shareable URL", async ({ page }) => {
 
 test("restores the selection from the URL", async ({ page }) => {
   await open(page, "/?anio=2021&tipo=Sexual");
-  await expect(page.getByLabel("Tipo de violencia", { exact: true })).toHaveValue("Sexual");
+  await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText("Violencia sexual");
+  if (!(await filtersButton(page).isVisible()))
+    await expect(page.getByRole("combobox", { name: "¿Qué tipo de violencia?" })).toHaveValue("Sexual");
   await expect(kpi(page, "Casos atendidos")).toContainText("ene–mar y jul–dic");
 });
 
@@ -42,7 +59,8 @@ test("without a year the rate and comparison ask for one", async ({ page }) => {
 
 test("every chart can be read as a table", async ({ page }) => {
   await open(page, "/");
-  const trend = page.getByRole("region", { name: "Casos por mes" });
+  // The card title is now a generated finding, so the card is found by its data-report hook.
+  const trend = page.locator('[data-report="trend"]');
   await trend.getByRole("button", { name: "Ver tabla" }).click();
   await expect(trend.getByRole("table")).toContainText("Sin datos");
   await trend.getByRole("button", { name: "Ver gráfico" }).click();

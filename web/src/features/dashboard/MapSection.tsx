@@ -8,6 +8,7 @@ import { loadDepartmentShapes } from "@/data/geo";
 import type { Selection } from "@/domain";
 import { formatInteger, formatRate } from "@/lib/format";
 import { MAP_SEQUENTIAL } from "@/styles/palette";
+import { mapFinding } from "./findings";
 import { buildMapView, describeMapScope, formatRatio, profileSentence, type MapData, type MapView } from "./mapView";
 
 const shapes = loadDepartmentShapes();
@@ -76,13 +77,16 @@ export function MapSection({
   onSelectDepartment: (department: string | null) => void;
 }) {
   const view = useMemo(() => buildMapView({ ...data, published }, selection), [data, selection]);
+  const headline = mapFinding(view.rows, view.year, selection.department);
   const toggle = (name: string) => onSelectDepartment(selection.department === name ? null : name);
 
   return (
     <>
       <div data-report="map" className="md:col-span-12 lg:col-span-7 [&>section]:h-full">
         <ChartFrame
-          title="Casos por 100,000 mujeres según departamento"
+          title={headline ?? "Casos por 100,000 mujeres según departamento"}
+          kicker="Mapa por departamento"
+          finding={headline !== null}
           description={describeMapScope(view.year, view.usesLatestYear, selection)}
           table={
             <DataTable
