@@ -169,3 +169,14 @@ describe("Choropleth with categories", () => {
     expect(within(map).getByRole("button", { name: new RegExp(`^${names[1]}:`) })).not.toHaveAttribute("data-dimmed");
   });
 });
+
+describe("Choropleth callout", () => {
+  it("anchors the callout toward the inside of the map so it never sticks out", () => {
+    // The eastmost department sits near the right edge: its callout must grow to the left.
+    const east = shapes.features
+      .map((f) => ({ name: f.properties.name, x: Math.max(...(f.geometry.type === "Polygon" ? f.geometry.coordinates.flat() : f.geometry.coordinates.flat(2)).map((c) => c[0] as number)) }))
+      .sort((a, b) => b.x - a.x)[0]?.name as string;
+    setup({ selected: east });
+    expect(document.querySelector("[data-callout]")).toHaveAttribute("data-anchor", "end");
+  });
+});

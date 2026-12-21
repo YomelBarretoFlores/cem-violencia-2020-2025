@@ -27,6 +27,10 @@ const MAX_HEIGHT = 640;
 const SMALL_AREA_PX = 160;
 const HIT_RADIUS = 9;
 
+type Anchor = "start" | "center" | "end";
+const ANCHOR_SHIFT: Record<Anchor, string> = { start: "-1rem", center: "-50%", end: "calc(-100% + 1rem)" };
+const ANCHOR_ARROW: Record<Anchor, string> = { start: "1rem", center: "50%", end: "calc(100% - 1rem)" };
+
 function classOf(value: number, breaks: number[]) {
   const last = breaks.length - 2;
   for (let i = 0; i <= last; i++) if (value <= (breaks[i + 1] as number)) return i;
@@ -88,6 +92,14 @@ export function Choropleth({
   };
   const activeShape = active === null ? undefined : drawn.find((shape) => shape.name === active);
   const selectedShape = selected === null ? undefined : drawn.find((shape) => shape.name === selected);
+  // Near an edge the callout grows toward the inside of the map, so it never widens the page.
+  const anchor: Anchor = !activeShape
+    ? "center"
+    : activeShape.centroid[0] < width * 0.35
+      ? "start"
+      : activeShape.centroid[0] > width * 0.65
+        ? "end"
+        : "center";
 
   function onKeyDown(e: KeyboardEvent, name: string) {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -96,7 +108,8 @@ export function Choropleth({
   }
 
   return (
-    <figure ref={ref} className="relative m-0 flex min-w-0 flex-col gap-2">
+    <figure ref={ref} className="m-0 flex min-w-0 flex-col gap-2">
+      <div className="relative">
       <svg
         role="group"
         aria-label={ariaLabel}
@@ -167,15 +180,22 @@ export function Choropleth({
         <div
           aria-hidden
           data-callout
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-surface px-2.5 py-1.5 whitespace-nowrap shadow-lift"
-          style={{ left: activeShape.centroid[0], top: activeShape.centroid[1] - 12 }}
+          data-anchor={anchor}
+          className="pointer-events-none absolute z-10 rounded-lg border border-line bg-surface px-2.5 py-1.5 whitespace-nowrap shadow-lift"
+          style={{
+            // Percentages of the drawing, so the callout lands right before and after the map is resized.
+            left: `${(activeShape.centroid[0] / width) * 100}%`,
+            top: `${(activeShape.centroid[1] / height) * 100}%`,
+            transform: `translate(${ANCHOR_SHIFT[anchor]}, calc(-100% - 12px))`,
+          }}
         >
           <span className="font-serif text-body font-semibold text-ink italic">{active}</span>
           <span className="ml-1.5 text-caption text-ink-muted tabular-nums">{formatValue(activeValue)}</span>
           {categories && active && <span className="ml-1.5 text-caption font-medium text-ink">{categories[categoryIndex(active)]?.label}</span>}
-          <span className="absolute top-full left-1/2 size-2 -translate-x-1/2 -translate-y-1 rotate-45 border-r border-b border-line bg-surface" />
+          <span className="absolute top-full size-2 -translate-x-1/2 -translate-y-1 rotate-45 border-r border-b border-line bg-surface" style={{ left: ANCHOR_ARROW[anchor] }} />
         </div>
       )}
+      </div>
       <p role="status" className="min-h-5 text-xs text-ink-muted">
         {active === null || activeValue === undefined
           ? "Elige un departamento para ver su información."
