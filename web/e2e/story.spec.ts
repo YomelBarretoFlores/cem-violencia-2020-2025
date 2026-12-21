@@ -44,7 +44,7 @@ test("the lead sentence states the latest year total with the caveat beside it",
   await expect(cover).toContainText(`En ${latest} los CEM atendieron ${formattedTotal} casos de violencia contra las mujeres`);
   await expect(cover).toContainText("Son casos atendidos, no el total de la violencia que viven las mujeres.");
   await expect(cover.getByRole("list", { name: "Cifras principales" }).getByRole("listitem")).toHaveCount(4);
-  await expect(cover.getByRole("link", { name: "Explorar los datos" })).toHaveAttribute("href", "#explora");
+  await expect(cover.getByRole("link", { name: /Explora el panel/ })).toHaveAttribute("href", "/explorar");
 });
 
 test("has five chapters, each with a finding headline", async ({ page }) => {
@@ -104,10 +104,13 @@ test("does not scroll sideways at 320px", async ({ page }, info) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("the explorer section keeps the filters", async ({ page }) => {
+test("the explorer has its own page with the filters", async ({ page }) => {
   await page.goto("/");
-  const explore = page.locator("#explora");
-  await expect(explore.getByRole("heading", { level: 2, name: "Explora los datos" })).toBeVisible();
+  await expect(page.locator("#explora")).toHaveCount(0);
+  await page.getByRole("link", { name: /Explora el panel/ }).click();
+  await expect(page).toHaveURL(/\/explorar$/);
+  const explore = page.locator("main");
+  await expect(explore.getByRole("heading", { level: 1, name: "Explora los datos" })).toBeVisible();
   await expect(explore.locator("astro-island:not([ssr])")).toBeAttached();
   // On small screens the filters may sit behind a "Filtros" button.
   const filters = explore.getByRole("region", { name: "Filtros" }).or(explore.getByRole("button", { name: /Filtros/ }));

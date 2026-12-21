@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { MapPin, Users } from "lucide-react";
+import { ListOrdered, MousePointerClick } from "lucide-react";
 import { BarList, ChartFrame, Choropleth, DataTable } from "@/components/charts";
 import { Card } from "@/components/ui/Card";
 import { FeatureCard } from "@/components/ui/FeatureCard";
 import { loadDepartmentRates } from "@/data/artifacts";
 import { loadDepartmentShapes } from "@/data/geo";
 import type { Selection } from "@/domain";
-import { formatInteger, formatRate } from "@/lib/format";
+import { formatInteger, formatPerThousand, formatRate } from "@/lib/format";
 import { MAP_SEQUENTIAL } from "@/styles/palette";
 import { mapFinding } from "./findings";
 import { buildMapView, describeMapScope, formatRatio, profileSentence, type MapData, type MapView } from "./mapView";
@@ -14,14 +14,14 @@ import { buildMapView, describeMapScope, formatRatio, profileSentence, type MapD
 const shapes = loadDepartmentShapes();
 const published = loadDepartmentRates();
 
-function Stat({ icon: Icon, label, children }: { icon: typeof MapPin; label: string; children: string }) {
+function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="flex items-start gap-2">
-      <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0 text-ink-subtle" />
-      <div>
-        <dt className="text-xs text-ink-subtle">{label}</dt>
-        <dd className="text-sm font-medium tabular-nums text-ink">{children}</dd>
-      </div>
+    <div className="min-w-0 px-3 first:pl-0">
+      <dt className="text-caption font-semibold tracking-[0.07em] text-ink-muted uppercase">{label}</dt>
+      <dd className="mt-1 font-serif text-[1.375rem] leading-none font-semibold tabular-nums text-ink">
+        {value}
+        {unit && <span className="ml-1 font-sans text-caption font-medium text-ink-subtle">{unit}</span>}
+      </dd>
     </div>
   );
 }
@@ -30,7 +30,7 @@ function DepartmentPanel({ view }: { view: MapView }) {
   const { profile } = view;
   if (!profile) {
     return (
-      <Card title="Información por departamento">
+      <Card icon={MousePointerClick} title="Elige un departamento">
         <p className="text-body text-ink-muted">
           Toca un departamento en el mapa o en la lista para ver su información y filtrar el resto del tablero.
         </p>
@@ -42,27 +42,18 @@ function DepartmentPanel({ view }: { view: MapView }) {
       <p className="text-body leading-6 text-ink" aria-live="polite">
         {profileSentence(profile)}
       </p>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
-        <Stat icon={MapPin} label="Casos por 100,000 mujeres">
-          {formatRate(profile.rate)}
-        </Stat>
-        <Stat icon={Users} label="Casos atendidos">
-          {formatInteger(profile.cases)}
-        </Stat>
-        <Stat icon={Users} label="Mujeres (población)">
-          {formatInteger(profile.women)}
-        </Stat>
-        {profile.ratio !== null && (
-          <Stat icon={MapPin} label="Frente a la tasa nacional">
-            {`${formatRatio(profile.ratio)} veces`}
-          </Stat>
-        )}
-        {profile.interval && (
-          <Stat icon={MapPin} label="Intervalo de confianza al 95%">
-            {`${formatRate(profile.interval.low)} a ${formatRate(profile.interval.high)}`}
-          </Stat>
-        )}
+      <dl className="grid grid-cols-3 divide-x divide-line border-y border-line py-3">
+        <Metric label="Tasa" value={formatRate(profile.rate)} unit="por 100 mil" />
+        <Metric label="Casos" value={formatInteger(profile.cases)} />
+        <Metric label="Mujeres" value={formatInteger(profile.women)} />
       </dl>
+      <ul className="flex flex-col gap-1.5 text-caption text-ink-muted">
+        <li>Equivale a {formatPerThousand(profile.rate)}.</li>
+        {profile.ratio !== null && <li>{`${formatRatio(profile.ratio)} veces la tasa nacional.`}</li>}
+        {profile.interval && (
+          <li>{`Intervalo de confianza al 95%: ${formatRate(profile.interval.low)} a ${formatRate(profile.interval.high)}.`}</li>
+        )}
+      </ul>
     </FeatureCard>
   );
 }
@@ -116,6 +107,7 @@ export function MapSection({
       <div className="flex flex-col gap-3 md:col-span-12 lg:col-span-5 [&>section]:shrink-0">
         <DepartmentPanel view={view} />
         <Card
+          icon={ListOrdered}
           title="Departamentos por tasa"
           description={`Año ${view.year}. Ordenados por tasa, con los casos debajo.`}
           footer="Son casos atendidos por los CEM: no miden cuántas mujeres viven violencia."

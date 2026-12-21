@@ -1,0 +1,18 @@
+---
+import { FindingHeading } from "@/components/ui/FindingHeading";
+import { Dashboard } from "@/features/dashboard/Dashboard";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Panel">
+  <div class="flex flex-col gap-4">
+    <FindingHeading
+      as="h1"
+      kicker="Panel de consulta"
+      title="Explora los datos"
+      lead="Elige un año, un departamento, un tipo de violencia o un nivel de riesgo. Las cifras, el mapa y los gráficos se actualizan con tu elección."
+    />
+    <h2 class="sr-only">Resultados de tu selección</h2>
+    <Dashboard client:idle />
+  </div>
+</BaseLayout>

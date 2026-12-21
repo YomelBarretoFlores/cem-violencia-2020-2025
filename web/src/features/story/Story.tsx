@@ -51,7 +51,7 @@ export function Story({ story }: { story: StoryModel }) {
         id="datos-titulo"
         kicker={`El país en ${story.year}`}
         title="Lo que dicen los datos"
-        lead="Cinco hallazgos sobre los casos atendidos en todo el país. No cambian con los filtros del panel que está más abajo."
+        lead="Cinco hallazgos sobre los casos atendidos en todo el país. No cambian con los filtros del panel."
       />
       {story.chapters.map((chapter) => (
         <ChapterView key={chapter.id} chapter={chapter} />

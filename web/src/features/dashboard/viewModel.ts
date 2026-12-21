@@ -59,8 +59,18 @@ export function buildDashboardView({ cubeBase, population, manifest }: Dashboard
 
   // Same scope as the map: it ignores the department filter and falls back to the latest year.
   const topYear = mapYear(selection, years);
-  const topRow = departmentRates(cubeBase, population, selection, topYear).sort((a, b) => b.rate - a.rate)[0];
-  const topDepartment = topRow ? { department: topRow.department, rate: topRow.rate, year: topYear } : null;
+  const ranked = departmentRates(cubeBase, population, selection, topYear).sort((a, b) => b.rate - a.rate);
+  const topDepartments = ranked.slice(0, 3).map((r) => ({ department: r.department, rate: r.rate, year: topYear }));
+  const topDepartment = topDepartments[0] ?? null;
+
+  // Partial years would look like drops, so the yearly series only uses complete years.
+  const yearly = years
+    .filter((year) => (manifest.months_by_year[year] ?? []).length === 12)
+    .map((year) => ({
+      year,
+      rate: selectionRate(cubeBase, population, { ...selection, year })?.rate ?? null,
+      severeShare: severeShare(cubeBase, { ...selection, year }),
+    }));
 
   // Composition keeps the type and risk filters so it always matches the cases shown above.
   const filters = selectionFilters(selection);
@@ -81,6 +91,8 @@ export function buildDashboardView({ cubeBase, population, manifest }: Dashboard
     comparison,
     severeShare: severe,
     topDepartment,
+    topDepartments,
+    yearly,
     topViolenceType,
     trend: monthlySeries(cubeBase, selection, manifest.months_by_year),
     typeByRisk,

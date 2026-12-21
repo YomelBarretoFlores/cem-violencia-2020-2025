@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Astro drops the ssr attribute once the island has hydrated.
 const open = async (page: Page, url: string) => {
-  await page.goto(url);
+  await page.goto(url.replace(/^\/(?=\?|$)/, "/explorar"));
   await page.locator("astro-island:not([ssr])").first().waitFor({ state: "attached" });
 };
 
@@ -74,15 +74,11 @@ test.describe("filters on a phone", () => {
     await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
   });
 
-  test("the first KPI is reached within 300px of the top of the explorer", async ({ page }, info) => {
+  test("the first KPI is visible without scrolling", async ({ page }) => {
     await open(page, "/");
-    const section = page.locator("#explora");
-    const hasSection = (await section.count()) > 0;
-    if (!hasSection) info.annotations.push({ type: "note", description: "#explora not found; measured from the dashboard root" });
-    const root = hasSection ? section : page.locator("astro-island").first();
-    const top = (await root.boundingBox())?.y ?? NaN;
-    const first = (await kpi(page, "Casos atendidos").boundingBox())?.y ?? NaN;
-    expect(first - top).toBeLessThan(300);
+    const box = await kpi(page, "Casos atendidos").boundingBox();
+    const viewport = page.viewportSize();
+    expect(box?.y ?? Infinity).toBeLessThan((viewport?.height ?? 0) - 80);
   });
 
   test("no horizontal overflow at 320px, drawer included", async ({ page }) => {

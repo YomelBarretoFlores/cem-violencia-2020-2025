@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Lightbulb } from "lucide-react";
 import { ChartFrame, DataTable, LineChart } from "@/components/charts";
 import { Card } from "@/components/ui/Card";
 import { Details } from "@/components/ui/Details";
@@ -69,8 +70,8 @@ export function Dashboard() {
   const highlights = useMemo(() => buildHighlights(data, selection, view.comparison), [selection, view.comparison]);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="z-10 -mx-4 bg-page px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-0 lg:py-2">
+    <div className="flex flex-col gap-4">
+      <div className="z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-2">
         <FilterBar
           domain={domain}
           monthsByYear={monthsByYear}
@@ -80,8 +81,8 @@ export function Dashboard() {
         />
       </div>
       <KpiRow view={view} period={period} year={selection.year} />
-      <Definitions />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <MapSection data={data} selection={selection} onSelectDepartment={(department) => update({ department })} />
         <div data-report="trend" className="md:col-span-12 lg:col-span-8 [&>section]:h-full">
           <ChartFrame
             title={trendHeadline ?? "Casos por mes"}
@@ -107,25 +108,32 @@ export function Dashboard() {
               highlightX={highlight}
               annotations={annotations}
               bands={bands}
+              height={260}
             />
           </ChartFrame>
         </div>
         <div className="md:col-span-12 lg:col-span-4 [&>section]:h-full">
           <Card
+            icon={Lightbulb}
             title="Lo destacado de tu selección"
             description={`Casos ${scopeLabel(selection, allYears)}`}
             footer="Son casos atendidos por los CEM: no miden cuántas mujeres viven violencia."
           >
-            <ul className="flex flex-col gap-2.5 text-body leading-6 text-ink" aria-live="polite">
-              {highlights.map((sentence) => (
-                <li key={sentence}>{sentence}</li>
+            <ol className="flex flex-col gap-3 text-body leading-6 text-ink" aria-live="polite">
+              {highlights.map((sentence, i) => (
+                <li key={sentence} className="flex gap-3">
+                  <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-signal text-caption font-semibold text-white">
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  <span>{sentence}</span>
+                </li>
               ))}
-            </ul>
+            </ol>
           </Card>
         </div>
-        <MapSection data={data} selection={selection} onSelectDepartment={(department) => update({ department })} />
         <Breakdowns view={view} selection={selection} />
       </div>
+      <Definitions />
       <ReportActions data={reportData} selection={selection} findSvg={findSvg} />
     </div>
   );

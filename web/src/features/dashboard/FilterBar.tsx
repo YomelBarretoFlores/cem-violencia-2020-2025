@@ -25,7 +25,7 @@ export function FilterBar({ domain, monthsByYear, selection, onChange, onReset }
   const active = activeFilters(selection, initial);
 
   return (
-    <section aria-label="Filtros" className="rounded-card border border-line bg-surface p-2.5 lg:p-3">
+    <section aria-label="Filtros" className="rounded-card border border-line/80 bg-surface/95 p-2.5 shadow-card backdrop-blur lg:p-3">
       <div className="hidden lg:grid lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end lg:gap-3">
         <FilterFields idPrefix="filtro" domain={domain} monthsByYear={monthsByYear} selection={selection} onChange={onChange} />
         <Button variant="ghost" onClick={onReset} disabled={active.length === 0}>

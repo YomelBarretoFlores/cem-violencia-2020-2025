@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const open = async (page: Page, url: string) => {
-  await page.goto(url);
+  await page.goto(url.replace(/^\/(?=\?|$)/, "/explorar"));
   await page.locator("astro-island:not([ssr])").first().waitFor({ state: "attached" });
 };
 

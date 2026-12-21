@@ -9,7 +9,8 @@ export const SITE = {
 // `section` marks an entry as current for every page under that path prefix.
 export type NavItem = { href: string; label: string; section?: string };
 export const NAVIGATION: readonly NavItem[] = [
-  { href: "/", label: "Panel" },
+  { href: "/", label: "Inicio" },
+  { href: "/explorar", label: "Panel" },
   { href: "/comparar", label: "Comparar" },
   { href: "/metodologia/datos", label: "Metodología", section: "/metodologia" },
 ];

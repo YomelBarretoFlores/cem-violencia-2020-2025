@@ -75,4 +75,20 @@ describe("topDepartment", () => {
       buildDashboardView(data, selection).topDepartment,
     );
   });
+
+  it("gives a yearly series over complete years only, ignoring the year filter", () => {
+    const view = buildDashboardView(data, { ...all, year: 2025, department: "Cusco" });
+    expect(view.yearly.map((p) => p.year)).toEqual([2021, 2022, 2023, 2024, 2025]);
+    const last = view.yearly.at(-1);
+    expect(last?.rate).toBeCloseTo(view.rate?.rate ?? NaN, 9);
+    expect(last?.severeShare).toBeCloseTo(view.severeShare ?? NaN, 9);
+  });
+
+  it("lists the three departments with the highest rate", () => {
+    const view = buildDashboardView(data, { ...all, year: 2025 });
+    expect(view.topDepartments).toHaveLength(3);
+    expect(view.topDepartments[0]?.department).toBe(view.topDepartment?.department);
+    const rates = view.topDepartments.map((d) => d.rate);
+    expect([...rates].sort((a, b) => b - a)).toEqual(rates);
+  });
 });

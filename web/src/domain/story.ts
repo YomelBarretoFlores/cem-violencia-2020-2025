@@ -1,6 +1,6 @@
 import { UNKNOWN } from "../data/constants";
 import type { Cube, Manifest, Population } from "../data/schemas";
-import { formatInteger, formatMonthRange, formatMonthYear, formatPercent, formatPeriod, formatRate } from "../lib/format";
+import { formatInteger, formatMonthRange, formatMonthYear, formatPercent, formatPerThousand, formatPeriod, formatRate } from "../lib/format";
 import { commonMonths } from "./calendar";
 import { compareYears } from "./compare";
 import { aggregateBy, filterRows, sumCases } from "./cube";
@@ -424,7 +424,7 @@ function cover(data: StoryData, latest: number, previous: number | null): Cover 
         : {}),
       context: `En ${latest}`,
     },
-    ...(national ? [{ id: "tasa", label: "Casos por 100,000 mujeres", value: formatRate(national.rate), context: `Tasa nacional, ${latest}` }] : []),
+    ...(national ? [{ id: "tasa", label: "Casos por 100,000 mujeres", value: formatRate(national.rate), context: `Tasa nacional ${latest}: ${formatPerThousand(national.rate)}` }] : []),
     ...(severe === null ? [] : [{ id: "severo", label: "Con riesgo severo", value: formatPercent(severe), context: "De los casos atendidos" }]),
     { id: "departamento", label: "Tasa más alta", value: top.department, size: "text" as const, context: `${formatRate(top.rate)} por 100,000 mujeres` },
   ];
