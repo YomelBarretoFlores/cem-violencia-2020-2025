@@ -9,7 +9,7 @@ Branch: `fix/web-small-screens` (from `main` 32b241c) · Runner: `pnpm test`, `p
 
 ## Tasks
 
-- [x] T1 S1 — audit 320/360/390/768 on all 8 pages, fix cramped layouts, regression e2e — inline — see commit
+- [x] T1 S1 — audit 320/360/390/768 on all 8 pages, fix cramped layouts, regression e2e — inline — 7db0511
 
 ## Log
 
