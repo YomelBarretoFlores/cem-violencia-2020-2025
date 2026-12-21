@@ -1,5 +1,5 @@
 import type { Cube } from "@/data/schemas";
-import { aggregateBy, filterRows, selectionDomain, selectionFilters, sumCases, type Selection } from "@/domain";
+import { distribution, selectionDomain, type Selection } from "@/domain";
 import {
   formatChange,
   formatInteger,
@@ -46,14 +46,6 @@ export function slugify(text: string): string {
 }
 
 // Same computation as the dashboard's breakdown cards, so the PDF tables match the panel.
-function distribution(cube: Cube, selection: Selection, dimension: string, total?: number) {
-  const rows = filterRows(cube, selectionFilters(selection));
-  const denominator = total ?? sumCases(rows);
-  return aggregateBy(cube, rows, dimension)
-    .filter((entry) => entry.cases > 0)
-    .map((entry) => ({ label: String(entry.value), cases: entry.cases, share: denominator ? entry.cases / denominator : 0 }))
-    .sort((a, b) => b.cases - a.cases);
-}
 
 const isoDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

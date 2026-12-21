@@ -72,10 +72,9 @@ const description = `Cada prueba con los supuestos que se comprobaron antes de u
       <p>
         {
           top && second
-            ? `Todas las asociaciones son estadísticamente significativas, pero ${nonNegligible.length === chi.length ? "ninguna pasa de pequeña" : `solo ${nonNegligible.length} de ${chi.length} llegan al nivel pequeño`}. Las más fuertes son ${top.label.toLowerCase()} (V = ${formatDecimal(top.v, 3)}, efecto ${EFFECT_LABEL[top.effect]}) y ${second.label.toLowerCase()} (V = ${formatDecimal(second.v, 3)}, efecto ${EFFECT_LABEL[second.effect]}).`
+            ? `Todas las asociaciones son estadísticamente significativas, pero ${nonNegligible.length === chi.length ? "ninguna pasa de pequeña" : `solo ${nonNegligible.length} de ${chi.length} llegan al nivel pequeño`}. Las más fuertes son ${top.label.toLowerCase()} (V = ${formatDecimal(top.v, 3)}, efecto ${EFFECT_LABEL[top.effect]}) y ${second.label.toLowerCase()} (V = ${formatDecimal(second.v, 3)}, efecto ${EFFECT_LABEL[second.effect]}). `
             : ""
-        }
-        Conocer una variable ayuda poco a anticipar el nivel de riesgo.
+        }Conocer una variable ayuda poco a anticipar el nivel de riesgo.
       </p>
     </Prose>
     <TableBlock

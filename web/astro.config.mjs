@@ -9,6 +9,8 @@ export default defineConfig({
   integrations: [react()],
 
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    // The aggression forms cube (~640 kB raw, ~140 kB gzipped) is data loaded on demand.
+    build: { chunkSizeWarningLimit: 700 },
   }
 });

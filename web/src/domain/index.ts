@@ -6,3 +6,4 @@ export * from "./kpis";
 export * from "./rates";
 export * from "./selection";
 export * from "./trend";
+export * from "./distribution";

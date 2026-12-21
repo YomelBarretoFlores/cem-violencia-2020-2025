@@ -3,7 +3,7 @@ import { BarList, ChartFrame, DataTable, StackedBarChart } from "@/components/ch
 import { loadBreakdownCube, loadFormsCube, type BreakdownName } from "@/data/artifacts";
 import { RISK_LEVELS } from "@/data/constants";
 import type { Cube } from "@/data/schemas";
-import { aggregateBy, filterRows, selectionFilters, sumCases, type Selection } from "@/domain";
+import { distribution, type Selection } from "@/domain";
 import { formatInteger, formatPercent } from "@/lib/format";
 import { RISK_COLORS } from "@/styles/palette";
 import { useCube } from "./useCube";
@@ -15,13 +15,6 @@ const casesColumns = (label: string) => [
   { key: "share", label: "%", align: "right" as const, format: (v: unknown) => formatPercent(Number(v), 1) },
 ];
 
-function distribution(cube: Cube, selection: Selection, dimension: string, total?: number) {
-  const rows = filterRows(cube, selectionFilters(selection));
-  const denominator = total ?? sumCases(rows);
-  return aggregateBy(cube, rows, dimension)
-    .filter((entry) => entry.cases > 0)
-    .map((entry) => ({ label: String(entry.value), cases: entry.cases, share: denominator ? entry.cases / denominator : 0 }));
-}
 
 function Pending({ state }: { state: "loading" | "error" }) {
   return (

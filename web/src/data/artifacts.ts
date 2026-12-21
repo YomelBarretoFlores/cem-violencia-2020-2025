@@ -36,7 +36,10 @@ export const loadDepartmentRates = once(() =>
   parseArtifact("department_rates", departmentRatesSchema, departmentRatesJson),
 );
 
-const breakdownModules = import.meta.glob<{ default: unknown }>("./generated/cube_*.json");
+const breakdownModules = import.meta.glob<{ default: unknown }>([
+  "./generated/cube_*.json",
+  "!./generated/cube_base.json",
+]);
 
 async function loadCube(name: string): Promise<Cube> {
   const load = breakdownModules[`./generated/${name}.json`];
