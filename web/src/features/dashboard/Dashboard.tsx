@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { ChartFrame, DataTable, LineChart } from "@/components/charts";
 import { Card } from "@/components/ui/Card";
-import { loadCubeBase, loadManifest, loadPopulation } from "@/data/artifacts";
+import { loadCubeBase, loadDepartmentRates, loadManifest, loadPopulation } from "@/data/artifacts";
 import { selectionDomain } from "@/domain";
 import { formatInteger, formatMonthYear, formatPeriod } from "@/lib/format";
+import { ReportActions } from "../report/ReportActions";
 import { Breakdowns } from "./Breakdowns";
 import { FilterBar } from "./FilterBar";
 import { KpiRow } from "./KpiRow";
@@ -12,7 +13,13 @@ import { useSelection } from "./useSelection";
 import { buildDashboardView } from "./viewModel";
 
 const data = { cubeBase: loadCubeBase(), population: loadPopulation(), manifest: loadManifest() };
+const reportData = { ...data, published: loadDepartmentRates() };
 const domain = selectionDomain(data.cubeBase);
+
+// Chart roles, so the "Ver tabla" icon button inside the same card is never picked up.
+const CHART_ROLE = { trend: "img", map: "group" } as const;
+const findSvg = (name: "trend" | "map") =>
+  document.querySelector<SVGSVGElement>(`[data-report="${name}"] svg[role="${CHART_ROLE[name]}"]`);
 const TREND_COLOR = "#1c665d";
 
 export function Dashboard() {
@@ -41,9 +48,10 @@ export function Dashboard() {
           onReset={reset}
         />
       </div>
+      <ReportActions data={reportData} selection={selection} findSvg={findSvg} />
       <KpiRow view={view} period={period} year={selection.year} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div className="md:col-span-12 lg:col-span-8 [&>section]:h-full">
+        <div data-report="trend" className="md:col-span-12 lg:col-span-8 [&>section]:h-full">
           <ChartFrame
             title="Casos por mes"
             description="2020–2025. Los meses sin registro quedan en blanco; el año elegido aparece sombreado."

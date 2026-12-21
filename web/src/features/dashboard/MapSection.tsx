@@ -80,7 +80,7 @@ export function MapSection({
 
   return (
     <>
-      <div className="md:col-span-12 lg:col-span-7 [&>section]:h-full">
+      <div data-report="map" className="md:col-span-12 lg:col-span-7 [&>section]:h-full">
         <ChartFrame
           title="Casos por 100,000 mujeres según departamento"
           description={describeMapScope(view.year, view.usesLatestYear, selection)}
