@@ -32,10 +32,14 @@ test("selecting a department on the map filters the dashboard and toggles off", 
   await expect(kpi(page, "Casos atendidos")).toContainText("141,808");
 });
 
-test("the ranked list selects a department too", async ({ page }) => {
+test("the top 10 table names the compared years and months and selects a department", async ({ page }) => {
+  await open(page, "/?anio=2021");
+  await expect(page.getByRole("table", { name: "Tasa 2021 y variación frente a 2020 (ene–mar y jul–dic)" })).toBeVisible();
   await open(page, "/");
-  const list = page.getByRole("list", { name: "Departamentos ordenados por tasa" });
-  await list.getByRole("button", { name: /Cusco/ }).click();
+  const table = page.getByRole("table", { name: "Tasa 2025 y variación frente a 2024 (ene–dic)" });
+  await expect(table.getByRole("row")).toHaveCount(11);
+  await expect(table.getByRole("columnheader")).toHaveText(["Departamento", "Tasa", "Variación"]);
+  await table.getByRole("button", { name: /Cusco/ }).click();
   await expect(page).toHaveURL(/departamento=Cusco/);
   await expect(department(page, "Cusco")).toHaveAttribute("aria-pressed", "true");
 });
@@ -52,7 +56,7 @@ test("keyboard users reach the map departments with Tab", async ({ page }) => {
   await card.getByRole("button", { name: "Ver tabla" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toHaveAttribute("role", "button");
-  await expect(page.locator(":focus")).toHaveAttribute("aria-label", /casos por 100,000 mujeres$/);
+  await expect(page.locator(":focus")).toHaveAttribute("aria-label", /casos por 100,000 mujeres \(tasa (alta|media|baja)\)$/);
   await expect(card.getByRole("status").filter({ hasText: "casos por 100,000 mujeres" })).toBeVisible();
 });
 

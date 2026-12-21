@@ -15,6 +15,9 @@ interface ChoroplethProps {
   onSelect: (name: string) => void;
   formatValue: (v: number) => string;
   ariaLabel: string;
+  /** Categorical mode: fill by category (e.g. traffic-light levels) instead of value classes. */
+  categories?: { key: string; label: string; color: string }[];
+  categoryOf?: Record<string, string>;
 }
 
 // Padding keeps the 2px selected outline inside the viewBox.
@@ -39,6 +42,8 @@ export function Choropleth({
   onSelect,
   formatValue,
   ariaLabel,
+  categories,
+  categoryOf,
 }: ChoroplethProps) {
   const ref = useRef<HTMLElement>(null);
   const width = useElementWidth(ref);
@@ -66,7 +71,21 @@ export function Choropleth({
   const ordered = [...drawn].sort((a, b) => Number(a.name === selected) - Number(b.name === selected));
   const active = hovered ?? selected;
   const activeValue = active === null ? undefined : values[active];
-  const classes = breaks.length - 1;
+  const classes = categories ? categories.length : breaks.length - 1;
+  const categoryIndex = (name: string) => {
+    const key = categoryOf?.[name];
+    return categories ? categories.findIndex((c) => c.key === key) : -1;
+  };
+  const groupOf = (name: string, value: number | undefined) =>
+    categories ? categoryIndex(name) : value === undefined ? -1 : classOf(value, breaks);
+  const fillOf = (name: string, value: number | undefined) => {
+    if (categories) return categories[categoryIndex(name)]?.color ?? GRID;
+    return value === undefined ? GRID : (colors[classOf(value, breaks)] ?? GRID);
+  };
+  const categoryText = (name: string) => {
+    const label = categories?.[categoryIndex(name)]?.label;
+    return label ? ` (${label.toLocaleLowerCase("es")})` : "";
+  };
   const activeShape = active === null ? undefined : drawn.find((shape) => shape.name === active);
   const selectedShape = selected === null ? undefined : drawn.find((shape) => shape.name === selected);
 
@@ -91,18 +110,18 @@ export function Choropleth({
           const value = values[name];
           const isSelected = name === selected;
           const isHovered = name === hovered;
-          const dimmed = activeClass !== null && (value === undefined || classOf(value, breaks) !== activeClass);
+          const dimmed = activeClass !== null && groupOf(name, value) !== activeClass;
           return (
             <path
               key={name}
               d={d}
               role="button"
               tabIndex={0}
-              aria-label={`${name}: ${value === undefined ? "sin datos" : formatValue(value)} casos por 100,000 mujeres`}
+              aria-label={`${name}: ${value === undefined ? "sin datos" : formatValue(value)} casos por 100,000 mujeres${categoryText(name)}`}
               aria-pressed={isSelected}
               data-dimmed={dimmed ? "true" : undefined}
               opacity={dimmed ? 0.25 : 1}
-              fill={value === undefined ? GRID : (colors[classOf(value, breaks)] ?? GRID)}
+              fill={fillOf(name, value)}
               stroke={isSelected ? SIGNAL : isHovered ? INK : SURFACE}
               strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 1}
               strokeLinejoin="round"
@@ -153,13 +172,14 @@ export function Choropleth({
         >
           <span className="font-serif text-body font-semibold text-ink italic">{active}</span>
           <span className="ml-1.5 text-caption text-ink-muted tabular-nums">{formatValue(activeValue)}</span>
+          {categories && active && <span className="ml-1.5 text-caption font-medium text-ink">{categories[categoryIndex(active)]?.label}</span>}
           <span className="absolute top-full left-1/2 size-2 -translate-x-1/2 -translate-y-1 rotate-45 border-r border-b border-line bg-surface" />
         </div>
       )}
       <p role="status" className="min-h-5 text-xs text-ink-muted">
         {active === null || activeValue === undefined
           ? "Elige un departamento para ver su información."
-          : `${active}: ${formatValue(activeValue)} casos por 100,000 mujeres`}
+          : `${active}: ${formatValue(activeValue)} casos por 100,000 mujeres${categoryText(active)}`}
       </p>
       <ul aria-label="Leyenda del mapa" className="flex flex-wrap gap-1.5 text-caption text-ink-muted">
         {Array.from({ length: classes }, (_, i) => (
@@ -170,8 +190,12 @@ export function Choropleth({
               onClick={() => setActiveClass((c) => (c === i ? null : i))}
               className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 tabular-nums transition hover:border-line-strong aria-pressed:border-ink aria-pressed:text-ink"
             >
-              <span aria-hidden className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: colors[i] }} />
-              {formatInteger(breaks[i] as number)}–{formatInteger(breaks[i + 1] as number)}
+              <span
+                aria-hidden
+                className="inline-block size-3 shrink-0 rounded-full"
+                style={{ backgroundColor: categories ? categories[i]?.color : colors[i] }}
+              />
+              {categories ? categories[i]?.label : `${formatInteger(breaks[i] as number)}–${formatInteger(breaks[i + 1] as number)}`}
             </button>
           </li>
         ))}

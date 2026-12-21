@@ -146,3 +146,26 @@ describe("Choropleth selection styling", () => {
     expect(last).toHaveAttribute("stroke-width", "2");
   });
 });
+
+describe("Choropleth with categories", () => {
+  const categories = [
+    { key: "alta", label: "Tasa alta", color: "#b3372b" },
+    { key: "baja", label: "Tasa baja", color: "#4f9a6a" },
+  ];
+  const categoryOf = Object.fromEntries(names.map((name, i) => [name, i % 2 === 0 ? "alta" : "baja"]));
+
+  it("fills each department with its category color and names the category", () => {
+    const { map } = setup({ categories, categoryOf });
+    const first = within(map).getByRole("button", { name: new RegExp(`^${names[0]}:`) });
+    expect(first).toHaveAttribute("fill", "#b3372b");
+    expect(first.getAttribute("aria-label")).toContain("tasa alta");
+  });
+
+  it("uses the category labels in the legend and dims the others when one is picked", () => {
+    const { map } = setup({ categories, categoryOf });
+    const legend = screen.getByRole("list", { name: "Leyenda del mapa" });
+    fireEvent.click(within(legend).getByRole("button", { name: "Tasa baja" }));
+    expect(within(map).getByRole("button", { name: new RegExp(`^${names[0]}:`) })).toHaveAttribute("data-dimmed", "true");
+    expect(within(map).getByRole("button", { name: new RegExp(`^${names[1]}:`) })).not.toHaveAttribute("data-dimmed");
+  });
+});

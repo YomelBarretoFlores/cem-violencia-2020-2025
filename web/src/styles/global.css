@@ -49,6 +49,11 @@
   --color-risk-moderate: #cc8547;
   --color-risk-severe: #9c3f22;
 
+  --color-level-high: #b3372b;
+  --color-level-medium: #e2ad35;
+  --color-level-low: #4f9a6a;
+  --color-level-few: #d6d0c5;
+
   --color-seq-1: #f0dfa6;
   --color-seq-2: #c3d48f;
   --color-seq-3: #82b77f;

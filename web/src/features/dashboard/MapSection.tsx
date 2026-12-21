@@ -1,15 +1,15 @@
 import { useMemo } from "react";
-import { ListOrdered, MousePointerClick } from "lucide-react";
-import { BarList, ChartFrame, Choropleth, DataTable } from "@/components/charts";
+import { ArrowDownRight, ArrowUpRight, ListOrdered, MousePointerClick } from "lucide-react";
+import { ChartFrame, Choropleth, DataTable } from "@/components/charts";
 import { Card } from "@/components/ui/Card";
 import { FeatureCard } from "@/components/ui/FeatureCard";
 import { loadDepartmentRates } from "@/data/artifacts";
 import { loadDepartmentShapes } from "@/data/geo";
 import type { Selection } from "@/domain";
-import { formatInteger, formatPerThousand, formatRate } from "@/lib/format";
-import { MAP_SEQUENTIAL } from "@/styles/palette";
+import { formatChange, formatInteger, formatMonthRange, formatPerThousand, formatRate } from "@/lib/format";
+import { MAP_SEQUENTIAL, RATE_LEVELS } from "@/styles/palette";
 import { mapFinding } from "./findings";
-import { buildMapView, describeMapScope, formatRatio, profileSentence, type MapData, type MapView } from "./mapView";
+import { buildMapView, describeMapScope, formatRatio, levelRule, profileSentence, type MapData, type MapView } from "./mapView";
 
 const shapes = loadDepartmentShapes();
 const published = loadDepartmentRates();
@@ -58,6 +58,92 @@ function DepartmentPanel({ view }: { view: MapView }) {
   );
 }
 
+const LEVEL = Object.fromEntries(RATE_LEVELS.map((l) => [l.key, l]));
+// Below 1% the change reads as no relevant variation, like the KPI delta.
+const FLAT = 0.01;
+
+function Change({ value }: { value: number | null }) {
+  if (value === null) return <span className="text-ink-subtle">Sin datos</span>;
+  const direction = Math.abs(value) < FLAT ? "flat" : value > 0 ? "up" : "down";
+  const Icon = direction === "up" ? ArrowUpRight : direction === "down" ? ArrowDownRight : null;
+  return (
+    <span className="inline-flex items-center justify-end gap-1 font-medium text-ink tabular-nums">
+      {Icon && <Icon aria-hidden className="size-3.5" strokeWidth={2} />}
+      <span className="sr-only">{{ up: "Sube", down: "Baja", flat: "Casi igual" }[direction]} </span>
+      {formatChange(value)}
+    </span>
+  );
+}
+
+export function topTableTitle(view: MapView) {
+  return view.comparison
+    ? `Tasa ${view.comparison.later} y variación frente a ${view.comparison.earlier} (${formatMonthRange(view.comparison.months)})`
+    : `Tasa ${view.year}: no hay un año anterior para comparar`;
+}
+
+function TopTable({ view, selected, onSelect }: { view: MapView; selected: string | null; onSelect: (name: string) => void }) {
+  const title = topTableTitle(view);
+  return (
+    <Card
+      icon={ListOrdered}
+      kicker="10 departamentos con la tasa más alta"
+      title={title}
+      description={
+        view.comparison
+          ? `Casos por 100,000 mujeres. La variación compara la tasa de ambos años con los mismos meses (${formatMonthRange(view.comparison.months)}).`
+          : "Casos por 100,000 mujeres."
+      }
+      footer="Tasas cercanas en los primeros puestos pueden no ser diferentes en términos estadísticos: revisa el intervalo de confianza en el detalle de cada departamento."
+    >
+      <table className="w-full table-fixed text-body">
+        <caption className="sr-only">{title}</caption>
+        <colgroup>
+          <col />
+          <col className="w-[4.75rem]" />
+          <col className="w-[5.25rem]" />
+        </colgroup>
+        <thead>
+          <tr className="border-b border-line text-left text-caption font-semibold tracking-[0.05em] text-ink-muted uppercase">
+            <th scope="col" className="py-1.5 pr-2 font-semibold">Departamento</th>
+            <th scope="col" className="py-1.5 px-2 text-right font-semibold">Tasa</th>
+            <th scope="col" className="py-1.5 pl-2 text-right font-semibold">Variación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.top.map((row, i) => {
+            const level = LEVEL[row.level];
+            return (
+              <tr key={row.department} className={`border-b border-line/70 last:border-0 ${row.department === selected ? "bg-accent-soft" : ""}`}>
+                <th scope="row" className="py-1.5 pr-2 text-left font-normal">
+                  <button
+                    type="button"
+                    aria-pressed={row.department === selected}
+                    onClick={() => onSelect(row.department)}
+                    className="flex w-full items-center gap-2 rounded text-left hover:text-accent-strong"
+                  >
+                    <span className="hidden w-5 shrink-0 text-caption text-ink-subtle tabular-nums sm:inline">{i + 1}</span>
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: level?.color }} />
+                    <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2">
+                      <span className="min-w-0 truncate text-ink">{row.department}</span>
+                      <span className="text-[0.6875rem] leading-tight text-ink-muted sm:ml-auto sm:shrink-0 sm:rounded-full sm:bg-band sm:px-1.5">
+                        {level?.label}
+                      </span>
+                    </span>
+                  </button>
+                </th>
+                <td className="py-1.5 px-2 text-right text-ink tabular-nums">{formatRate(row.rate)}</td>
+                <td className="py-1.5 pl-2 text-right">
+                  <Change value={row.change} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
 export function MapSection({
   data,
   selection,
@@ -98,41 +184,20 @@ export function MapSection({
             values={view.values}
             breaks={view.breaks}
             colors={MAP_SEQUENTIAL}
+            categories={[...RATE_LEVELS]}
+            categoryOf={view.levels}
             selected={selection.department}
             onSelect={toggle}
             formatValue={formatRate}
             ariaLabel="Mapa del Perú por departamento"
           />
           </div>
+          <p className="mt-2 text-caption text-ink-subtle">{levelRule(view.nationalRate)}</p>
         </ChartFrame>
       </div>
       <div className="flex flex-col gap-3 md:col-span-12 lg:col-span-5 [&>section]:shrink-0">
+        <TopTable view={view} selected={selection.department} onSelect={toggle} />
         <DepartmentPanel view={view} />
-        <Card
-          icon={ListOrdered}
-          title="Departamentos por tasa"
-          description={`Año ${view.year}. Ordenados por tasa, con los casos debajo.`}
-          footer="Son casos atendidos por los CEM: no miden cuántas mujeres viven violencia."
-          className="min-h-0 flex-1"
-        >
-          {/* On desktop the list fills the column beside the map and scrolls inside it. */}
-          <div className="max-h-96 overflow-y-auto pr-1 lg:relative lg:max-h-none lg:min-h-80 lg:h-full">
-            <div className="lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1">
-            <BarList
-              ariaLabel="Departamentos ordenados por tasa"
-              items={view.rows.map((r) => ({
-                label: r.department,
-                value: r.rate,
-                note: `${formatInteger(r.cases)} casos`,
-              }))}
-              formatValue={formatRate}
-              accent={selection.department ? "highlight" : "first"}
-              highlight={selection.department}
-              onSelect={toggle}
-            />
-            </div>
-          </div>
-        </Card>
       </div>
     </>
   );
