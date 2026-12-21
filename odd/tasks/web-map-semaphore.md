@@ -15,7 +15,7 @@ Branch: `feat/web-map-semaphore` (from `main` 458cb2a) · Delivery: ask-on-risk 
 
 - [x] T1 S1,S2,S3,S5 — domain (Poisson interval, rate level, yearly change on common months), map categories + table — inline — 7f3a58e
 - [x] T2 S4 — formal filter labels in panel, drawer and tests — inline — cb243c4
-- [ ] T3 — checks, visual review, merge + deploy after user decision
+- [x] T3 — checks, visual review, merge + deploy after user decision — main c9ce564
 
 ## Log
 
@@ -25,3 +25,4 @@ Branch: `feat/web-map-semaphore` (from `main` 458cb2a) · Delivery: ask-on-risk 
 - L4 (2026-12-20) T1 (7f3a58e): domain/semaphore.ts (Byar Poisson interval matches the published exact CIs to 0.5 per 100k; rateLevel; departmentChanges on common months, rate change = rate_t/rate_t-1 − 1 with each year's population), map view levels/top/comparison, Choropleth categorical mode (legend chips by level, level in aria-label and callout), top-10 table (Departamento with level dot+label, Tasa, Variación with arrow + words for screen readers, no good/bad colors), rule stated under the map. RED observed for the domain and choropleth tests before implementation. Fixed a 52px overflow at 320px (table-fixed, level label stacked under the name on mobile).
 - L5 (2026-12-20) T2 (cb243c4): labels "Año de atención", "Departamento", "Tipo de violencia", "Nivel de riesgo"; step badges removed. Tests switched to the new names first (5 RED in FilterDrawer.test), then GREEN.
 - L6 (2026-12-20) Checks: vitest 367; astro check 0/0/0; eslint clean; e2e 116 passed, 18 project skips; Lighthouse /explorar 98/100/100. Merge/deploy pending user decision.
+- L7 (2026-12-20) User: "Sí, hazlo." main fast-forwarded to c9ce564 and pushed; Vercel auto-deploy. Production smoke: formal labels shown, legend Tasa alta/media/baja/Pocos casos, table "Tasa 2025 y variación frente a 2024 (ene–dic)" with 10 rows + header, 2021 table titled "frente a 2020 (ene–mar y jul–dic)", 0 page errors.
