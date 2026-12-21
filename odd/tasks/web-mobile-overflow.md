@@ -9,7 +9,7 @@ Branch: `fix/web-mobile-overflow` (from `main` a4e860a) · Runner: `pnpm test`, 
 
 ## Tasks
 
-- [x] T1 S1 — reproduce on an emulated phone, fix the map callout, real-phone regression e2e — inline — see commit
+- [x] T1 S1 — reproduce on an emulated phone, fix the map callout, real-phone regression e2e — inline — ebd4eed
 
 ## Log
 
