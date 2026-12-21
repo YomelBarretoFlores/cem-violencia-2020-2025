@@ -15,7 +15,7 @@ Branch: `feat/web-dashboard` (from `feat/web-foundation`) · Delivery: ask-on-ri
 
 - [x] T1 S1,S2,S4 — pure domain `src/domain/` (selection<->URL, cube index/filter/aggregate, common months, year comparison, rates, monthly series, insights) + `src/lib/format.ts` additions — delegated (parallel with T2) — 67b7063
 - [x] T2 S3,S5 — presentational SVG charts `src/components/charts/` (LineChart, StackedBarChart, BarList, Legend, DataTable, useElementWidth) — delegated (parallel with T1) — 9e4d05d
-- [x] T3 S1–S5 — dashboard container + filters + cards on `/`, lazy breakdown cubes, URL sync, e2e — inline — see L7
+- [x] T3 S1–S5 — dashboard container + filters + cards on `/`, lazy breakdown cubes, URL sync, e2e — inline — 647b76a
 
 ## Log
 
