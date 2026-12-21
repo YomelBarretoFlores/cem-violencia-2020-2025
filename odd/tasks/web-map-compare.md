@@ -13,12 +13,15 @@ Branch: `feat/web-map-compare` (from `feat/web-dashboard`) · Delivery: ask-on-r
 
 ## Tasks
 
-- [ ] T1 S1,S2,S5 — Jenks + map domain, Choropleth component, department panel, ranked list, integration in the dashboard — delegated (parallel with T2)
-- [ ] T2 S3,S4,S5 — `/comparar` page: comparison domain, year and department comparison views, nav entry — delegated (parallel with T1)
-- [ ] T3 — seam check, visual review, Parquet cross-check, docs — inline
+- [x] T1 S1,S2,S5 — Jenks + map domain, Choropleth component, department panel, ranked list, integration in the dashboard — delegated (parallel with T2) — a436418
+- [x] T2 S3,S4,S5 — `/comparar` page: comparison domain, year and department comparison views, nav entry — delegated (parallel with T1) — 89d081b
+- [x] T3 — seam check, visual review, Parquet cross-check, docs — inline — 34c127e
 
 ## Log
 
 - L1 (2026-12-20) User request (odd/tasks/data-pipeline.md L1). User: "Bien, continúa."
 - L2 (2026-12-20) Decision: the map shows rates only (ONS rule in research.md); the plan's "rate/cases" toggle becomes cases beside rates in the panel and ranked list.
 - L3 (2026-12-20) Route: T1 (dashboard map) and T2 (new page) are independent units with disjoint edit surfaces, launched together (Writer trigger: parallelism; parent context also near the backstop).
+- L4 (2026-12-20) T2 (writer): domain/comparison.ts + features/comparison (params in URL: a, b, departamento, tipo, riesgo, deps, anio). Deviations accepted: type/risk filter shared by both sections; per-type comparison uses own TypeBars (StackedBar in-bar label on Física #c5603a would be 4.12:1); months outside the intersection are null; only complete years in the side-by-side selector.
+- L5 (2026-12-20) T1 (writer): jenks.ts (Fisher–Jenks, roundBreaks, classify), map.ts, Choropleth (paths are focusable buttons, aria-pressed, legend with rounded ranges; shapes < 160 px² get a clickable dashed ring, so Callao stays usable), MapSection (map 7 + profile/ranked list 5), BarList gained optional highlight/onSelect. map.test and mapView.test were written together with the code (no RED observed); jenks and Choropleth had RED.
+- L6 (2026-12-20) T3: seam check vitest 154/154, astro check clean, eslint clean, build, e2e 44/44. Cross-check: Ayacucho 2025 rate 1,613.3, rank 1, 1.97x national, CI 1,569.9–1,657.6 (Phase A: 1,613, 1.97x); national 2025 known-department cases 141,777 = Parquet. Visual review found y tick labels clipped ("20,000" -> ",0,000"): LineChart now sizes the left margin from the widest tick; regression test RED on old code, GREEN on fix (34c127e). Final: vitest 155/155, e2e 44/44.
